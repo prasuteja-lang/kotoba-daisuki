@@ -64,4 +64,5 @@ var TOKO_ITEM = [
 
   // ---------- MUSIK ----------
   { id: 'ms-yuuyake', jenis: 'musik',   nama: '夕焼けプレイリスト',ico: '🎶', ket: 'Musik latar nuansa melodi sore', harga: 500, url: '夕焼けプレイリスト.mp3' },
+  { id: 'ms-asayake', jenis: 'musik',  nama: '朝焼けホーム', ico: ' 🎶', ket: 'Musik latar nuansa melodi pagi/stasiun', harga: 500, url: '曲/朝焼けホーム.mp3' },
 ];
