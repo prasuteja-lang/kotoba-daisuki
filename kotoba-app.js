@@ -2033,7 +2033,8 @@ function tfKirim() {
     })
     .withFailureHandler(function(err) {
       selesai();
-      tfStatus('Koneksi bermasalah, transfer belum pasti terkirim. Cek riwayat dulu sebelum mengulang.', 'salah');
+      var detail = (err && err.message) ? err.message : String(err || '');
+      tfStatus('Koneksi bermasalah, transfer belum pasti terkirim. Cek riwayat dulu sebelum mengulang.' + (detail ? ' [' + detail.slice(0, 120) + ']' : ''), 'salah');
       tfSegarkan(true);
     })
     .transferKoin(nama, penerima, jumlah, catatan, tf.id);
