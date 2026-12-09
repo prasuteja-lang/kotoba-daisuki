@@ -1854,7 +1854,7 @@ function gelarIko(it, px) {
 // Hanya bisa dilakukan saat online. XP & peringkat pengirim maupun penerima tidak berubah.
 var TF_MIN = 1;          // minimal koin per transfer
 var TF_MAKS = 5000;      // maksimal koin per transfer (ubah sesuai kebutuhan; server memakai batas yang sama di TransferKoin.gs)
-var tf = { nama: '', masuk: 0, keluar: 0, riwayat: [], kirim: false, konfirmKunci: '', konfirmT: null, idKunci: '', id: '', tSegar: 0 };
+var tf = { hadiah: [], hadiahAda: false, klaim: false, nama: '', masuk: 0, keluar: 0, riwayat: [], kirim: false, konfirmKunci: '', konfirmT: null, idKunci: '', id: '', tSegar: 0 };
 function tfKunci() { return 'kotoba_tf|' + studentName; }
 function tfMuat() {
   if (tf.nama === studentName) return;
@@ -1979,7 +1979,7 @@ function tfRenderModal() {
     var masuk = x.arah === 'masuk';
     h += '<div class="tf-rw ' + (masuk ? 'masuk' : 'keluar') + '">' +
       '<div class="tf-rw-txt"><b>' + (masuk ? 'Dari ' : 'Ke ') + kanaEsc(x.nama) + '</b>' +
-      '<small>' + kanaEsc(x.waktu || '') + (x.catatan ? ' · ' + kanaEsc(x.catatan) : '') + '</small></div>' +
+      '<small>' + kanaEsc(x.waktu || '') + (x.catatan ? ' · ' + kanaEsc(x.catatan) : '') + (x.menunggu ? ' · ⏳ belum diklaim' : '') + '</small></div>' +
       '<div class="tf-rw-jml">' + (masuk ? '+' : '−') + fmtAngka(x.jumlah) + ' ' + koinImg('kecil') + '</div></div>';
   });
   r.innerHTML = h;
@@ -2027,17 +2027,97 @@ function tfKirim() {
       tf.idKunci = ''; tf.id = '';
       tfEl('tf-jumlah').value = ''; tfEl('tf-catatan').value = '';
       tfTerapkan(r);
-      tfStatus('✅ ' + fmtAngka(jumlah) + ' koin terkirim ke ' + (r.penerima || penerima) + '.', 'ok');
+      tfStatus('✅ ' + fmtAngka(jumlah) + ' koin terkirim ke ' + (r.penerima || penerima) + '. Koin masuk ke saldonya setelah diklaim di menu Pesan.', 'ok');
       questToast('💸 ' + fmtAngka(jumlah) + ' koin terkirim ke ' + (r.penerima || penerima));
       try { if (navigator.vibrate) navigator.vibrate([18, 40, 18]); } catch (e) {}
     })
     .withFailureHandler(function(err) {
       selesai();
-      var detail = (err && err.message) ? err.message : String(err || '');
-      tfStatus('Koneksi bermasalah, transfer belum pasti terkirim. Cek riwayat dulu sebelum mengulang.' + (detail ? ' [' + detail.slice(0, 120) + ']' : ''), 'salah');
+      var detail = (err && err.message) ? String(err.message) : '';
+      tfStatus('Transfer belum pasti terkirim. Cek riwayat dulu sebelum mengulang.' + (detail ? ' [' + detail.slice(0, 120) + ']' : ''), 'salah');
       tfSegarkan(true);
     })
     .transferKoin(nama, penerima, jumlah, catatan, tf.id);
+}
+// ===== HADIAH KOIN di menu Pesan =====
+// Transfer berstatus "menunggu" di server. Koin pengirim langsung berkurang, koin penerima baru bertambah setelah diklaim.
+function tfHadiahSet(h) {
+  tf.hadiah = (h && Array.isArray(h.daftar)) ? h.daftar : [];
+  tfHadiahJml = (h && Number(h.jumlah)) || tf.hadiah.length;
+  if (!tf.hadiah.length) tfHadiahJml = 0;
+  tf.hadiahAda = true;
+}
+// menambahkan kartu hadiah di atas daftar pesan; mengembalikan true bila ada hadiah
+function tfIsiHadiah(box) {
+  var lama = document.getElementById('tf-hadiah-wrap');
+  if (lama && lama.parentNode) lama.parentNode.removeChild(lama);
+  if (!tf.hadiah.length) return false;
+  var wrap = elDiv('hd-wrap'); wrap.id = 'tf-hadiah-wrap';
+  var kepala = elDiv('hd-kepala');
+  kepala.appendChild(elDiv('hd-judul', '🎁 Hadiah koin (' + tfHadiahJml + ')'));
+  if (tf.hadiah.length > 1) {
+    var semua = document.createElement('button');
+    semua.type = 'button'; semua.className = 'hd-semua'; semua.textContent = 'Klaim semua';
+    semua.onclick = function() { tfKlaim('*', semua); };
+    kepala.appendChild(semua);
+  }
+  wrap.appendChild(kepala);
+  tf.hadiah.forEach(function(x) {
+    var k = elDiv('hd-kartu');
+    k.appendChild(elDiv('hd-ikon', '🎁'));
+    var isi = elDiv('hd-isi');
+    var dari = document.createElement('b'); dari.textContent = 'Dari ' + (x.dari || '');
+    isi.appendChild(dari);
+    var jml = elDiv('hd-jml'); jml.innerHTML = '+' + fmtAngka(x.jumlah) + ' ' + koinImg('kecil');
+    isi.appendChild(jml);
+    if (x.catatan) isi.appendChild(elDiv('hd-cat', '“' + x.catatan + '”'));
+    if (x.waktu) isi.appendChild(elDiv('hd-waktu', x.waktu));
+    k.appendChild(isi);
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'hd-klaim'; b.textContent = 'Klaim';
+    b.onclick = function() { tfKlaim(x.id, b); };
+    k.appendChild(b);
+    wrap.appendChild(k);
+  });
+  box.insertBefore(wrap, box.firstChild);
+  return true;
+}
+function tfKlaim(id, tombol) {
+  if (tf.klaim || !id) return;
+  if (navigator.onLine === false) { questToast('Klaim butuh internet. Sambungkan dulu ya.'); return; }
+  var nama = studentName, teksAwal = tombol ? tombol.textContent : '';
+  tf.klaim = true;
+  var semuaTombol = document.querySelectorAll('#tf-hadiah-wrap button');
+  Array.prototype.forEach.call(semuaTombol, function(t) { t.disabled = true; });
+  if (tombol) tombol.textContent = 'Mengklaim...';
+  function pulih() {
+    tf.klaim = false;
+    Array.prototype.forEach.call(document.querySelectorAll('#tf-hadiah-wrap button'), function(t) { t.disabled = false; });
+    if (tombol) tombol.textContent = teksAwal;
+  }
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (nama !== studentName) { tf.klaim = false; return; }
+      if (!r || !r.ok) { pulih(); questToast((r && r.pesan) || 'Klaim gagal. Coba lagi.'); return; }
+      tf.klaim = false;
+      if (id === '*') tf.hadiah = [];
+      else tf.hadiah = tf.hadiah.filter(function(x) { return x.id !== id; });
+      tfHadiahJml = tf.hadiah.length;
+      tfTerapkan(r);                                  // saldo & riwayat dari server
+      var box = document.getElementById('notif-list');
+      if (box && notifTerakhir !== null) { var st = box.scrollTop; renderNotif(notifTerakhir); box.scrollTop = st; }
+      else if (box && !tf.hadiah.length) renderNotif(null);
+      setBadgeNotif(0);
+      if ((r.jumlah || 0) > 0) {
+        questToast('🎁 +' + fmtAngka(r.jumlah) + ' koin' + (r.dari ? ' dari ' + r.dari : '') + ' masuk ke saldomu');
+        try { if (navigator.vibrate) navigator.vibrate([18, 40, 18]); } catch (e) {}
+      }
+    })
+    .withFailureHandler(function(err) {
+      pulih();
+      questToast('Koneksi bermasalah. Coba klaim lagi (aman, tidak akan dobel).');
+    })
+    .klaimHadiahKoin(nama, id);
 }
 function tokoItem(id) {
   for (var i = 0; i < TOKO_ITEM.length; i++) if (TOKO_ITEM[i].id === id) return TOKO_ITEM[i];
@@ -2602,41 +2682,65 @@ function bukaRiwayat() {
 function tutupRiwayat() { pindahTab('home'); }
 
 // ===== Notifikasi balasan Sensei (lonceng) =====
+var tfHadiahJml = 0;      // jumlah hadiah koin yang belum diklaim (ikut dihitung di badge lonceng)
 function setBadgeNotif(n) {
   var b = document.getElementById('notif-badge'), bell = document.getElementById('mm-bell');
   if (!b || !bell) return;
+  n = (Number(n) || 0) + (tfHadiahJml || 0);
   if (n > 0) { b.textContent = n > 9 ? '9+' : String(n); b.classList.remove('hidden'); bell.classList.add('ada'); }
   else { b.classList.add('hidden'); bell.classList.remove('ada'); }
 }
 function perbaruiNotif() {
   if (!studentName) return;
+  var nama = studentName;
+  function sensei(hadiahBaru) {
+    try {
+      google.script.run
+        .withSuccessHandler(function(r) {
+          if (!r || nama !== studentName) return;
+          if (tabAktif === 'pesan' && ((r.jumlah || 0) > 0 || hadiahBaru)) { bukaNotif(); return; }
+          setBadgeNotif(r.jumlah || 0);
+        })
+        .withFailureHandler(function() {})
+        .getNotifikasi(nama);
+    } catch (e) {}
+  }
   try {
     google.script.run
-      .withSuccessHandler(function(r) {
-        if (!r) return;
-        if (tabAktif === 'pesan' && (r.jumlah || 0) > 0) { bukaNotif(); return; }
-        setBadgeNotif(r.jumlah || 0);
+      .withSuccessHandler(function(h) {
+        if (nama !== studentName) return;
+        var lama = tfHadiahJml, adaSebelumnya = tf.hadiahAda;
+        tfHadiahSet(h);
+        var baru = tfHadiahJml > lama;
+        if (baru && adaSebelumnya && tabAktif !== 'pesan') questToast('🎁 Ada hadiah koin di menu Pesan');
+        sensei(baru);
       })
-      .withFailureHandler(function() {})
-      .getNotifikasi(studentName);
-  } catch (e) {}
+      .withFailureHandler(function() { sensei(false); })
+      .getHadiahKoin(nama);
+  } catch (e) { sensei(false); }
 }
 function bukaNotif() {
   var box = document.getElementById('notif-list');
   if (!box) return;
   box.innerHTML = '<div class="notif-kosong">Memuat...</div>';
+  var nama = studentName, hasilN = null, gagalN = false, tunggu = 2;
+  function selesaiSatu() {
+    if (--tunggu > 0 || nama !== studentName) return;
+    if (gagalN && !tf.hadiahAda) { box.innerHTML = '<div class="notif-kosong">Gagal memuat notifikasi.</div>'; return; }
+    renderNotif(hasilN);
+    setBadgeNotif(0);
+    if (hasilN && hasilN.jumlah > 0) {
+      google.script.run.withFailureHandler(function() {}).tandaiNotifDibaca(nama);
+    }
+  }
   google.script.run
-    .withSuccessHandler(function(r) {
-      renderNotif(r);
-      if (r && r.jumlah > 0) {
-        setBadgeNotif(0);
-        google.script.run.withFailureHandler(function() {}).tandaiNotifDibaca(studentName);
-      }
-    })
-    .withFailureHandler(function() {
-      box.innerHTML = '<div class="notif-kosong">Gagal memuat notifikasi.</div>';
-    })
-    .getNotifikasi(studentName);
+    .withSuccessHandler(function(h) { tfHadiahSet(h); selesaiSatu(); })
+    .withFailureHandler(function() { selesaiSatu(); })      // gagal muat hadiah: tetap tampilkan pesan Sensei
+    .getHadiahKoin(nama);
+  google.script.run
+    .withSuccessHandler(function(r) { hasilN = r; selesaiSatu(); })
+    .withFailureHandler(function() { gagalN = true; selesaiSatu(); })
+    .getNotifikasi(nama);
 }
 function tutupNotif() { pindahTab('home'); }
 function fmtTglChat(s) {
@@ -2651,12 +2755,15 @@ function elDiv(cls, teks) {
   if (teks !== undefined) d.textContent = teks;
   return d;
 }
+var notifTerakhir = null;
 function renderNotif(r) {
   var box = document.getElementById('notif-list');
+  notifTerakhir = r;
   box.innerHTML = '';
+  var adaHadiah = tfIsiHadiah(box);
   if (!r || !r.daftar || !r.daftar.length) {
     box.className = 'notif-list';
-    box.appendChild(elDiv('notif-kosong', 'Belum ada balasan dari Sensei.'));
+    if (!adaHadiah) box.appendChild(elDiv('notif-kosong', 'Belum ada pesan atau hadiah.'));
     return;
   }
   box.className = 'notif-list chat';
@@ -2685,7 +2792,7 @@ function renderNotif(r) {
     });
   });
   // seperti WhatsApp: lompat ke "Pesan baru", jika tidak ada ke pesan terakhir
-  box.scrollTop = pembatas ? Math.max(0, pembatas.offsetTop - 8) : box.scrollHeight;
+  box.scrollTop = adaHadiah ? 0 : (pembatas ? Math.max(0, pembatas.offsetTop - 8) : box.scrollHeight);
 }
 
 // ===== Saran & Masukan (disimpan ke sheet users kolom J) =====
