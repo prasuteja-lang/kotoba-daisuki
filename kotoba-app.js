@@ -1786,7 +1786,17 @@ function koinImg(cls) {
 // Isi dengan nama akun admin persis seperti saat login (huruf besar/kecil tidak dibedakan).
 var ADMIN_AKUN = ['admin'];
 var KOIN_ADMIN = 99999;
-function koinAdmin() { return ADMIN_AKUN.indexOf(String(studentName || '').toLowerCase()) !== -1; }
+// Daftar akun khusus beserta jumlah koin minimal/bonusnya (gunakan huruf kecil)
+var KOIN_KHUSUS = {
+  'risma': 500
+};
+function koinAdmin() {
+  return ADMIN_AKUN.indexOf(String(studentName || '').toLowerCase()) !== -1;
+}
+function getKoinKhusus() {
+  var nama = String(studentName || '').toLowerCase();
+  return KOIN_KHUSUS[nama] || 0;
+}
 var tokoKonfirm = '', tokoKonfirmT = null;
 // ---- umpan balik visual Toko: item yang baru dibeli/dipakai/dilepas berkedip, tombol "pop", tombol konfirmasi berdenyut ----
 var tokoFx = { id: '', tipe: '' }, tokoFxT = null;
