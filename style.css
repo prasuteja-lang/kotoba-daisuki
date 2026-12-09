@@ -1816,3 +1816,64 @@ html.dark .rf-bar { background:#334155; }
 .opening-lewati { right:14px; top:calc(env(safe-area-inset-top, 0px) + 14px); }
 .opening-suara  { left:14px;  top:calc(env(safe-area-inset-top, 0px) + 14px); }
 .opening-putar { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border:none; border-radius:999px; padding:16px 28px; font-size:18px; font-weight:800; color:#fff; background:#10b981; box-shadow:0 6px 20px rgba(0,0,0,.35); cursor:pointer; width:auto; margin:0; }
+
+/* ===== TRANSFER KOIN (tab Profil) ===== */
+.pf-transfer { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; padding: 9px 18px; border-radius: 14px; border: 1.5px solid #fcd34d; background: #fffbeb; color: #92400e; font-size: 14px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s, background-color .2s; }
+.pf-transfer:active { transform: scale(.95); }
+.pf-transfer.hidden { display: none !important; }
+html.dark .pf-transfer { background: #3a2a14; border-color: #5b4220; color: #fcd34d; }
+.pf-card .pf-transfer { align-self: center; }
+
+.tf-box { display: flex; flex-direction: column; gap: 6px; }
+.tf-judul { font-size: 18px; font-weight: 800; color: #0f172a; text-align: center; margin-bottom: 4px; }
+.tf-saldo { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #fffbeb; border: 1.5px solid #fde68a; margin-bottom: 4px; }
+.tf-saldo .koin-img { width: 34px; height: 34px; }
+.tf-saldo span { display: flex; flex-direction: column; line-height: 1.15; }
+.tf-saldo small { font-size: 11px; font-weight: 700; color: #92400e; }
+.tf-saldo b { font-size: 22px; color: #78350f; }
+.tf-box label { font-size: 12px; font-weight: 800; color: #475569; margin-top: 6px; }
+.tf-box input { width: 100%; box-sizing: border-box; padding: 11px 12px; font-size: 15px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #fff; color: #0f172a; }
+.tf-box input:focus { outline: none; border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, .2); }
+.tf-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.tf-chip { flex: 1; min-width: 56px; padding: 8px 0; border-radius: 10px; border: 1.5px solid #fde68a; background: #fffbeb; color: #92400e; font-weight: 800; font-size: 13px; cursor: pointer; }
+.tf-chip:active { transform: scale(.94); }
+.tf-status { min-height: 18px; font-size: 13px; font-weight: 700; color: #475569; text-align: center; margin-top: 4px; }
+.tf-status.salah { color: #dc2626; }
+.tf-status.ok { color: #16a34a; }
+.tf-kirim { margin-top: 4px; padding: 13px; border: none; border-radius: 14px; background: #f59e0b; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; transition: transform .12s, background-color .2s; }
+.tf-kirim:not(:disabled):active { transform: scale(.97); }
+.tf-kirim:disabled { opacity: .6; }
+.tf-kirim.konfirm { background: #dc2626; animation: tfDenyut .9s ease-in-out infinite; }
+@keyframes tfDenyut { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .5); } 50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); } }
+.tf-tutup { padding: 11px; border: 1.5px solid #cbd5e1; border-radius: 14px; background: transparent; color: #475569; font-size: 14px; font-weight: 700; cursor: pointer; }
+.tf-rw-judul { margin-top: 10px; font-size: 12px; font-weight: 800; color: #64748b; }
+.tf-kosong { font-size: 13px; color: #94a3b8; text-align: center; padding: 10px 0; }
+.tf-rw { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px; margin-top: 6px; border: 1px solid #e2e8f0; background: #f8fafc; }
+.tf-rw.masuk { background: #f0fdf4; border-color: #bbf7d0; }
+.tf-rw.keluar { background: #fff7ed; border-color: #fed7aa; }
+.tf-rw-txt { display: flex; flex-direction: column; min-width: 0; }
+.tf-rw-txt b { font-size: 13px; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-rw-txt small { font-size: 11px; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-rw-jml { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.tf-rw.masuk .tf-rw-jml { color: #16a34a; }
+.tf-rw.keluar .tf-rw-jml { color: #ea580c; }
+.tf-rw-jml .koin-img { width: 16px; height: 16px; }
+
+html.dark .tf-judul { color: #f1f5f9; }
+html.dark .tf-saldo { background: #3a2a14; border-color: #5b4220; }
+html.dark .tf-saldo small { color: #fcd34d; }
+html.dark .tf-saldo b { color: #fde68a; }
+html.dark .tf-box label { color: #94a3b8; }
+html.dark .tf-box input { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+html.dark .tf-chip { background: #3a2a14; border-color: #5b4220; color: #fcd34d; }
+html.dark .tf-status { color: #94a3b8; }
+html.dark .tf-status.salah { color: #fca5a5; }
+html.dark .tf-status.ok { color: #6ee7b7; }
+html.dark .tf-tutup { border-color: #334155; color: #94a3b8; }
+html.dark .tf-rw { background: #0f172a; border-color: #334155; }
+html.dark .tf-rw.masuk { background: #10291f; border-color: #14532d; }
+html.dark .tf-rw.keluar { background: #3a2414; border-color: #9a3412; }
+html.dark .tf-rw-txt b { color: #f1f5f9; }
+html.dark .tf-rw-txt small { color: #94a3b8; }
+html.dark .tf-rw.masuk .tf-rw-jml { color: #6ee7b7; }
+html.dark .tf-rw.keluar .tf-rw-jml { color: #fdba74; }
