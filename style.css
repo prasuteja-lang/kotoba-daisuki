@@ -1905,7 +1905,7 @@ html.dark .hd-jml { color: #fcd34d; }
 html.dark .hd-cat { color: #cbd5e1; }
 
 /* ===== Event Koin ===== */
-.ev-banner { display: flex; align-items: center; gap: 12px; margin: 8px 12px; padding: 11px 14px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #f59e0b, #ef4444); box-shadow: 0 4px 12px rgba(239, 68, 68, .25); text-align: left; }
+.ev-banner { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 11px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #f59e0b, #ef4444); box-shadow: 0 4px 12px rgba(239, 68, 68, .25); text-align: left; }
 .ev-banner.x3 { background: linear-gradient(135deg, #8b5cf6, #ec4899); box-shadow: 0 4px 12px rgba(139, 92, 246, .3); }
 .ev-banner.hidden { display: none; }
 .ev-x { flex: none; font-size: 24px; font-weight: 900; background: rgba(255, 255, 255, .22); border-radius: 12px; padding: 4px 10px; }
@@ -1931,3 +1931,7 @@ html.dark .ev-rw.berlangsung { background: #052e1f; border-color: #14532d; }
 html.dark .ev-rw.dijadwalkan { background: #172554; border-color: #1e40af; }
 html.dark .ev-rw-txt b { color: #f1f5f9; }
 html.dark .ev-hentikan { color: #fca5a5; border-color: #b91c1c; }
+
+.ev-banner.soon { background: linear-gradient(135deg, #3b82f6, #6366f1); box-shadow: 0 4px 12px rgba(99, 102, 241, .25); }
+.ev-banner .ev-isi { flex: 1; gap: 1px; }
+.ev-panah { flex: none; font-size: 24px; opacity: .8; }
