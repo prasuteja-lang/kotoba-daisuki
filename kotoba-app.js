@@ -2119,13 +2119,230 @@ function tfKlaim(id, tombol) {
     })
     .klaimHadiahKoin(nama, id);
 }
+// ===== EVENT KOIN 2x / 3x =====
+// Sensei/admin membuka event (periode tanggal + pengali). Selama event, XP yang didapat siswa memberi koin tambahan.
+// XP & peringkat tidak berubah. Bonus dihitung & disimpan di server (sheet Event_Bonus), jadi tidak bisa diakali dari HP.
+var ev = { nama: '', aktif: null, berikut: null, xpBonus: 0, toastOk: false, tSegar: 0, pilihan: 2, pass: '', sibuk: false };
+function evKunci() { return 'kotoba_ev|' + studentName; }
+function evMuat() {
+  if (ev.nama === studentName) return;
+  ev.nama = studentName; ev.aktif = null; ev.berikut = null; ev.xpBonus = 0; ev.toastOk = false; ev.tSegar = 0;
+  try {
+    var d = JSON.parse(localStorage.getItem(evKunci()) || 'null');
+    if (d && typeof d === 'object') { ev.xpBonus = Number(d.xpBonus) || 0; ev.aktif = d.aktif || null; ev.berikut = d.berikut || null; }
+  } catch (e) {}
+}
+function evKoinBonus() {
+  if (typeof ev === 'undefined' || !ev || !studentName) return 0;
+  evMuat();
+  return Math.floor((ev.xpBonus || 0) / KOIN_RASIO);
+}
+function evTagHtml() {
+  if (typeof ev === 'undefined' || !ev || !achSiap()) return '';
+  evMuat();
+  return ev.aktif ? ' <span class="ev-tag">×' + Number(ev.aktif.pengali) + '</span>' : '';
+}
+// data dari server selalu menjadi acuan (bonus tidak pernah berkurang)
+function evTerapkan(d) {
+  if (!d || typeof d !== 'object' || !studentName) return;
+  evMuat();
+  var lama = evKoinBonus();
+  if (d.aktif !== undefined) ev.aktif = d.aktif || null;
+  if (d.berikut !== undefined) ev.berikut = d.berikut || null;
+  if (d.xpBonus != null) ev.xpBonus = Math.max(ev.xpBonus || 0, Number(d.xpBonus) || 0);
+  try { localStorage.setItem(evKunci(), JSON.stringify({ xpBonus: ev.xpBonus, aktif: ev.aktif, berikut: ev.berikut })); } catch (e) {}
+  var tambah = evKoinBonus() - lama;
+  if (tambah > 0 && ev.toastOk) {
+    questToast('🎉 Bonus event' + (ev.aktif ? ' ×' + ev.aktif.pengali : '') + ': +' + fmtAngka(tambah) + ' koin');
+  }
+  if (d.aktif !== undefined) ev.toastOk = true;     // respons pertama dari server hanya menyamakan data, tanpa toast
+  tfAman(koinPerbarui);
+  tfAman(evBanner);
+}
+function evSegarkan(paksa) {
+  if (!studentName || typeof google === 'undefined') return;
+  if (!paksa && Date.now() - ev.tSegar < 60000) return;
+  ev.tSegar = Date.now();
+  var nama = studentName;
+  google.script.run
+    .withSuccessHandler(function(d) { if (nama === studentName) evTerapkan(d); })
+    .withFailureHandler(function() {})
+    .getEventKoin(nama);
+}
+// banner di Menu Utama selama event berlangsung
+function evBanner() {
+  var pane = document.getElementById('tab-home');
+  if (!pane) return;
+  var el = document.getElementById('ev-banner');
+  var tampil = achSiap() && ev && ev.aktif;
+  if (!tampil) { if (el) el.classList.add('hidden'); return; }
+  evMuat();
+  var a = ev.aktif;
+  if (!el) { el = document.createElement('div'); el.id = 'ev-banner'; pane.insertBefore(el, pane.firstChild); }
+  el.className = 'ev-banner' + (a.pengali >= 3 ? ' x3' : '');
+  el.innerHTML = '<span class="ev-x">×' + Number(a.pengali) + '</span><div class="ev-isi"><b>' + kanaEsc(a.judul || 'Event Koin') + '</b>' +
+    '<small>Koin ×' + Number(a.pengali) + ' sampai ' + kanaEsc(fmtTglChat(a.selesai)) + ' · ' + (a.sisa <= 1 ? 'hari terakhir!' : 'sisa ' + a.sisa + ' hari') + '</small></div>';
+}
+
+// ---------- menu Sensei/Admin: tombol Buat Event (di tab Setting, hanya akun admin) ----------
+function evPasangAdmin() {
+  var pane = document.getElementById('tab-setting');
+  if (!pane) return;
+  var b = document.getElementById('ev-admin-btn');
+  var admin = (typeof koinAdmin === 'function') && koinAdmin();
+  if (!b && admin) {
+    b = document.createElement('button');
+    b.type = 'button'; b.id = 'ev-admin-btn'; b.className = 'ev-admin-btn';
+    b.onclick = evAdminBuka;
+    b.innerHTML = '🎉 Buat Event Koin 2× / 3×';
+    pane.insertBefore(b, pane.firstChild);
+  }
+  if (b) b.classList.toggle('hidden', !admin);
+}
+function evEl(id) { return document.getElementById(id); }
+function evStatus(teks, jenis) {
+  var el = evEl('ev-status'); if (!el) return;
+  el.textContent = teks || '';
+  el.className = 'tf-status' + (jenis ? ' ' + jenis : '');
+}
+function evTglLokal(tambahHari) {
+  var d = new Date(); d.setDate(d.getDate() + (tambahHari || 0));
+  var p = function(n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function evAdminBuka() {
+  if (!koinAdmin()) return;
+  var m = evEl('ev-modal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'ev-modal'; m.className = 'modal modal-hidden';
+    m.onclick = function(e) { if (e.target === m) evAdminTutup(); };
+    m.innerHTML =
+      '<div class="modal-content tf-box">' +
+        '<div class="tf-judul">🎉 Buat Event Koin</div>' +
+        '<div class="ev-info">Selama event berlangsung, koin yang didapat siswa dilipatkan. XP &amp; peringkat tidak berubah.</div>' +
+        '<label for="ev-judul">Nama event</label>' +
+        '<input type="text" id="ev-judul" maxlength="40" placeholder="mis. Pekan Semangat Belajar" autocomplete="off">' +
+        '<label>Pengali koin</label>' +
+        '<div class="tf-chips ev-pengali">' +
+          '<button type="button" class="tf-chip pilih" data-p="2">2× koin</button>' +
+          '<button type="button" class="tf-chip" data-p="3">3× koin</button>' +
+        '</div>' +
+        '<label for="ev-mulai">Tanggal mulai</label>' +
+        '<input type="date" id="ev-mulai">' +
+        '<label for="ev-selesai">Tanggal selesai (termasuk hari itu)</label>' +
+        '<input type="date" id="ev-selesai">' +
+        '<label for="ev-pass">Password admin</label>' +
+        '<input type="password" id="ev-pass" autocomplete="off" placeholder="Untuk konfirmasi">' +
+        '<div class="tf-status" id="ev-status"></div>' +
+        '<button type="button" class="tf-kirim" id="ev-buat">Buka Event</button>' +
+        '<button type="button" class="tf-tutup" id="ev-tutup">Tutup</button>' +
+        '<div class="tf-rw-judul">Daftar event</div>' +
+        '<div id="ev-daftar"></div>' +
+      '</div>';
+    document.body.appendChild(m);
+    evEl('ev-buat').onclick = evAdminBuat;
+    evEl('ev-tutup').onclick = evAdminTutup;
+    Array.prototype.forEach.call(m.querySelectorAll('.ev-pengali .tf-chip'), function(c) {
+      c.onclick = function() {
+        ev.pilihan = Number(c.getAttribute('data-p'));
+        Array.prototype.forEach.call(m.querySelectorAll('.ev-pengali .tf-chip'), function(x) { x.classList.toggle('pilih', x === c); });
+      };
+    });
+  }
+  evEl('ev-mulai').value = evTglLokal(0);
+  evEl('ev-selesai').value = evTglLokal(6);
+  evEl('ev-pass').value = ev.pass || '';
+  evStatus('');
+  m.classList.remove('modal-hidden');
+  evAdminMuatDaftar();
+}
+function evAdminTutup() {
+  var m = evEl('ev-modal'); if (m) m.classList.add('modal-hidden');
+  ev.pass = '';
+  var p = evEl('ev-pass'); if (p) p.value = '';
+}
+function evAdminMuatDaftar() {
+  var box = evEl('ev-daftar'); if (!box) return;
+  box.textContent = 'Memuat...';
+  google.script.run
+    .withSuccessHandler(function(d) { evAdminIsiDaftar(d && d.daftar); })
+    .withFailureHandler(function() { box.textContent = 'Gagal memuat daftar event.'; })
+    .getDaftarEventKoin();
+}
+var EV_LABEL = { berlangsung: '🟢 Berlangsung', dijadwalkan: '🕒 Dijadwalkan', selesai: '⚪ Selesai', dihentikan: '⛔ Dihentikan' };
+function evAdminIsiDaftar(daftar) {
+  var box = evEl('ev-daftar'); if (!box) return;
+  box.innerHTML = '';
+  if (!daftar || !daftar.length) { box.appendChild(elDiv('tf-kosong', 'Belum ada event.')); return; }
+  daftar.forEach(function(e) {
+    var r = elDiv('ev-rw ' + e.status);
+    var t = elDiv('ev-rw-txt');
+    var b = document.createElement('b'); b.textContent = (e.judul || 'Event Koin') + ' · ×' + e.pengali; t.appendChild(b);
+    t.appendChild(elDiv('ev-rw-sub', fmtTglChat(e.mulai) + ' – ' + fmtTglChat(e.selesai)));
+    t.appendChild(elDiv('ev-rw-sub', EV_LABEL[e.status] || e.status));
+    r.appendChild(t);
+    if (e.status === 'berlangsung' || e.status === 'dijadwalkan') {
+      var h = document.createElement('button');
+      h.type = 'button'; h.className = 'ev-hentikan'; h.textContent = 'Hentikan';
+      h.onclick = function() { evAdminHentikan(e, h); };
+      r.appendChild(h);
+    }
+    box.appendChild(r);
+  });
+}
+function evAdminBuat() {
+  if (ev.sibuk) return;
+  var judul = String(evEl('ev-judul').value || '').trim(), mulai = evEl('ev-mulai').value, selesai = evEl('ev-selesai').value, pass = String(evEl('ev-pass').value || '');
+  if (!mulai || !selesai) { evStatus('Isi tanggal mulai dan selesai.', 'salah'); return; }
+  if (selesai < mulai) { evStatus('Tanggal selesai tidak boleh sebelum tanggal mulai.', 'salah'); return; }
+  if (!pass) { evStatus('Isi password admin untuk konfirmasi.', 'salah'); return; }
+  if (navigator.onLine === false) { evStatus('Butuh internet. Sambungkan dulu.', 'salah'); return; }
+  var btn = evEl('ev-buat'), pengali = ev.pilihan;
+  ev.sibuk = true; btn.disabled = true; btn.textContent = 'Membuka...';
+  evStatus('');
+  function selesaiProses() { ev.sibuk = false; btn.disabled = false; btn.textContent = 'Buka Event'; }
+  google.script.run
+    .withSuccessHandler(function(r) {
+      selesaiProses();
+      if (!r || !r.ok) { evStatus((r && r.pesan) || 'Gagal membuat event.', 'salah'); return; }
+      ev.pass = pass;
+      evStatus('✅ Event ×' + pengali + ' dibuat: ' + fmtTglChat(mulai) + ' – ' + fmtTglChat(selesai) + '.', 'ok');
+      evAdminIsiDaftar(r.daftar);
+      evSegarkan(true);
+    })
+    .withFailureHandler(function(err) {
+      selesaiProses();
+      evStatus('Gagal terhubung ke server.' + ((err && err.message) ? ' [' + String(err.message).slice(0, 100) + ']' : ''), 'salah');
+    })
+    .buatEventKoin(studentName, pass, judul, pengali, mulai, selesai);
+}
+function evAdminHentikan(e, tombol) {
+  var pass = String(evEl('ev-pass').value || '') || ev.pass;
+  if (!pass) { evStatus('Isi password admin dulu untuk menghentikan event.', 'salah'); return; }
+  if (tombol.getAttribute('data-yakin') !== '1') {
+    tombol.setAttribute('data-yakin', '1'); tombol.textContent = 'Yakin?';
+    setTimeout(function() { tombol.setAttribute('data-yakin', ''); tombol.textContent = 'Hentikan'; }, 4000);
+    return;
+  }
+  tombol.disabled = true; tombol.textContent = '...';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.ok) { tombol.disabled = false; tombol.textContent = 'Hentikan'; evStatus((r && r.pesan) || 'Gagal menghentikan.', 'salah'); return; }
+      ev.pass = pass;
+      evStatus('Event dihentikan.', 'ok');
+      evAdminIsiDaftar(r.daftar);
+      evSegarkan(true);
+    })
+    .withFailureHandler(function() { tombol.disabled = false; tombol.textContent = 'Hentikan'; evStatus('Gagal terhubung ke server.', 'salah'); })
+    .hentikanEventKoin(studentName, pass, e.id);
+}
 function tokoItem(id) {
   for (var i = 0; i < TOKO_ITEM.length; i++) if (TOKO_ITEM[i].id === id) return TOKO_ITEM[i];
   return null;
 }
 function koinTotal() {
   if (!achSiap()) return 0;
-  var t = Math.floor(levelInfo().xp / KOIN_RASIO) + tfBersih();      // + koin diterima - koin dikirim (transfer)
+  var t = Math.floor(levelInfo().xp / KOIN_RASIO) + evKoinBonus() + tfBersih();      // + koin diterima - koin dikirim (transfer)
   return koinAdmin() ? Math.max(t, KOIN_ADMIN) : Math.max(0, t);
 }
 function koinDipakai() {
@@ -2136,15 +2353,17 @@ function koinDipakai() {
 }
 function koinSaldo() { return Math.max(0, koinTotal() - koinDipakai()); }
 function koinPerbarui() {
+  var tagEv = evTagHtml();
   var k = document.getElementById('pf-koin');
-  if (k) k.innerHTML = achSiap() ? koinImg('kecil') + ' ' + fmtAngka(koinSaldo()) + ' koin · Toko ›' : '';
+  if (k) k.innerHTML = achSiap() ? koinImg('kecil') + ' ' + fmtAngka(koinSaldo()) + ' koin' + tagEv + ' · Toko ›' : '';
   var m = document.getElementById('mm-koin');      // chip koin di Menu Utama
   if (m) {
     var siap = achSiap();
-    m.innerHTML = siap ? koinImg('kecil') + ' ' + fmtAngka(koinSaldo()) : '';
+    m.innerHTML = siap ? koinImg('kecil') + ' ' + fmtAngka(koinSaldo()) + tagEv : '';
     m.classList.toggle('hidden', !siap);
   }
   if (tabAktif === 'toko') tokoRender();
+  try { evBanner(); } catch (e) {}
 }
 function tokoRender() {
   var pane = document.getElementById('toko-isi');
@@ -2302,7 +2521,7 @@ function pencapaianKeServer() {
       pakai: achState.pakai || {},
       bintangUjian: achState.bintangUjian || {}
     };
-    try { google.script.run.withFailureHandler(function() {}).simpanPencapaian(nama, JSON.stringify(data)); } catch (e) {}
+    try { google.script.run.withSuccessHandler(function(r) { if (nama === studentName && r && r.evBonus != null) evTerapkan({ xpBonus: r.evBonus }); }).withFailureHandler(function() {}).simpanPencapaian(nama, JSON.stringify(data)); } catch (e) {}
     try { google.script.run.withFailureHandler(function() {}).simpanSkor(nama, studentClass, data.xpMax, levelInfo().level, avatarId || '', bingkaiAktif()); } catch (e) {}
   }, 1500);
 }
@@ -2417,7 +2636,7 @@ function pindahTab(nama) {
   else if (nama === 'statistik') bukaProgres();
   else if (nama === 'toko') tokoRender();
   else if (nama === 'pesan') bukaNotif();
-  else if (nama === 'setting') { var v = document.getElementById('mm-versi'); if (v) v.textContent = APP_VERSI; terapkanTema(temaSaatIni()); }
+  else if (nama === 'setting') { var v = document.getElementById('mm-versi'); if (v) v.textContent = APP_VERSI; terapkanTema(temaSaatIni()); tfAman(evPasangAdmin); }
   window.scrollTo(0, 0);
 }
 function renderProfil() {
@@ -2620,6 +2839,7 @@ function muatProgress() {
       gabungPencapaian(r.capai);
       achCek(false);
       renderQuest();
+      evSegarkan(true);
     })
     .withFailureHandler(function() { progressUser = ''; })
     .getRiwayatBelajar(nama);
@@ -2693,6 +2913,7 @@ function setBadgeNotif(n) {
 function perbaruiNotif() {
   if (!studentName) return;
   var nama = studentName;
+  tfAman(function() { evSegarkan(false); });
   function sensei(hadiahBaru) {
     try {
       google.script.run
