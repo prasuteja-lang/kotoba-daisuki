@@ -1903,3 +1903,31 @@ html.dark .hd-kartu { background: #3a2a0e; border-color: #92400e; box-shadow: no
 html.dark .hd-isi b { color: #f1f5f9; }
 html.dark .hd-jml { color: #fcd34d; }
 html.dark .hd-cat { color: #cbd5e1; }
+
+/* ===== Event Koin ===== */
+.ev-banner { display: flex; align-items: center; gap: 12px; margin: 8px 12px; padding: 11px 14px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #f59e0b, #ef4444); box-shadow: 0 4px 12px rgba(239, 68, 68, .25); text-align: left; }
+.ev-banner.x3 { background: linear-gradient(135deg, #8b5cf6, #ec4899); box-shadow: 0 4px 12px rgba(139, 92, 246, .3); }
+.ev-banner.hidden { display: none; }
+.ev-x { flex: none; font-size: 24px; font-weight: 900; background: rgba(255, 255, 255, .22); border-radius: 12px; padding: 4px 10px; }
+.ev-isi { display: flex; flex-direction: column; min-width: 0; }
+.ev-isi b { font-size: 15px; overflow-wrap: anywhere; }
+.ev-isi small { font-size: 12px; opacity: .95; }
+.ev-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 900; vertical-align: middle; }
+.ev-admin-btn { display: block; width: calc(100% - 24px); margin: 10px 12px; padding: 13px; border: none; border-radius: 14px; background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+.ev-admin-btn.hidden { display: none; }
+.ev-info { font-size: 12px; color: #64748b; text-align: center; margin-bottom: 2px; }
+.tf-chip.pilih { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+.ev-rw { display: flex; align-items: center; gap: 8px; padding: 9px 11px; margin-top: 6px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #f8fafc; }
+.ev-rw.berlangsung { background: #ecfdf5; border-color: #86efac; }
+.ev-rw.dijadwalkan { background: #eff6ff; border-color: #93c5fd; }
+.ev-rw.selesai, .ev-rw.dihentikan { opacity: .65; }
+.ev-rw-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ev-rw-txt b { font-size: 13px; color: #1e293b; overflow-wrap: anywhere; }
+.ev-rw-sub { font-size: 11px; color: #64748b; }
+.ev-hentikan { flex: none; padding: 7px 12px; border: 1.5px solid #dc2626; border-radius: 10px; background: transparent; color: #dc2626; font-size: 12px; font-weight: 800; cursor: pointer; }
+html.dark .ev-info, html.dark .ev-rw-sub { color: #94a3b8; }
+html.dark .ev-rw { background: #1e293b; border-color: #334155; }
+html.dark .ev-rw.berlangsung { background: #052e1f; border-color: #14532d; }
+html.dark .ev-rw.dijadwalkan { background: #172554; border-color: #1e40af; }
+html.dark .ev-rw-txt b { color: #f1f5f9; }
+html.dark .ev-hentikan { color: #fca5a5; border-color: #b91c1c; }
