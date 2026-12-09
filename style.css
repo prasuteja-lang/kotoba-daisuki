@@ -1877,3 +1877,29 @@ html.dark .tf-rw-txt b { color: #f1f5f9; }
 html.dark .tf-rw-txt small { color: #94a3b8; }
 html.dark .tf-rw.masuk .tf-rw-jml { color: #6ee7b7; }
 html.dark .tf-rw.keluar .tf-rw-jml { color: #fdba74; }
+
+/* ===== Perbaikan: teks status transfer tidak tertimpa tombol ===== */
+.tf-box > * { flex-shrink: 0; }
+.tf-status { overflow-wrap: anywhere; line-height: 1.35; margin-bottom: 4px; }
+
+/* ===== Hadiah koin di menu Pesan ===== */
+.hd-wrap { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; text-align: left; }
+.hd-kepala { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hd-judul { font-size: 14px; font-weight: 800; color: #92400e; }
+.hd-semua { padding: 6px 12px; border: 1.5px solid #f59e0b; border-radius: 12px; background: transparent; color: #b45309; font-size: 12px; font-weight: 800; cursor: pointer; }
+.hd-kartu { display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 14px; box-shadow: 0 2px 6px rgba(245, 158, 11, .15); }
+.hd-ikon { font-size: 28px; flex: none; }
+.hd-isi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hd-isi b { font-size: 14px; color: #1e293b; overflow-wrap: anywhere; }
+.hd-jml { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 800; color: #b45309; }
+.hd-cat { font-size: 12px; color: #475569; font-style: italic; overflow-wrap: anywhere; }
+.hd-waktu { font-size: 11px; color: #94a3b8; }
+.hd-klaim { flex: none; padding: 10px 16px; border: none; border-radius: 12px; background: #f59e0b; color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; transition: transform .12s; }
+.hd-klaim:not(:disabled):active, .hd-semua:not(:disabled):active { transform: scale(.96); }
+.hd-klaim:disabled, .hd-semua:disabled { opacity: .6; }
+html.dark .hd-judul { color: #fcd34d; }
+html.dark .hd-semua { color: #fcd34d; border-color: #b45309; }
+html.dark .hd-kartu { background: #3a2a0e; border-color: #92400e; box-shadow: none; }
+html.dark .hd-isi b { color: #f1f5f9; }
+html.dark .hd-jml { color: #fcd34d; }
+html.dark .hd-cat { color: #cbd5e1; }
