@@ -2169,19 +2169,43 @@ function evSegarkan(paksa) {
     .withFailureHandler(function() {})
     .getEventKoin(nama);
 }
-// banner di Menu Utama selama event berlangsung
+// banner di Menu Utama (tepat di bawah sapaan): event yang sedang berlangsung, atau pengumuman event berikutnya
 function evBanner() {
   var pane = document.getElementById('tab-home');
   if (!pane) return;
   var el = document.getElementById('ev-banner');
-  var tampil = achSiap() && ev && ev.aktif;
-  if (!tampil) { if (el) el.classList.add('hidden'); return; }
+  var siap = achSiap() && ev;
+  if (siap) evMuat();
+  var a = siap ? ev.aktif : null, n = (siap && !a) ? ev.berikut : null;
+  if (!a && !n) { if (el) el.classList.add('hidden'); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'ev-banner';
+    var kepala = pane.querySelector('.mm-head');
+    if (kepala && kepala.parentNode) kepala.parentNode.insertBefore(el, kepala.nextSibling);     // di bawah sapaan
+    else pane.insertBefore(el, pane.firstChild);
+    el.onclick = evInfo;
+  }
+  if (a) {
+    var bonus = evKoinBonus();
+    el.className = 'ev-banner' + (a.pengali >= 3 ? ' x3' : '');
+    el.innerHTML = '<span class="ev-x">×' + Number(a.pengali) + '</span><div class="ev-isi"><b>🎉 ' + kanaEsc(a.judul || 'Event Koin') + '</b>' +
+      '<small>Koin ×' + Number(a.pengali) + ' sampai ' + kanaEsc(fmtTglChat(a.selesai)) + ' · ' + (a.sisa <= 1 ? 'hari terakhir!' : 'sisa ' + a.sisa + ' hari') + '</small>' +
+      (bonus > 0 ? '<small>Bonus event kamu: +' + fmtAngka(bonus) + ' koin</small>' : '') + '</div><span class="ev-panah">›</span>';
+  } else {
+    el.className = 'ev-banner soon';
+    el.innerHTML = '<span class="ev-x">×' + Number(n.pengali) + '</span><div class="ev-isi"><b>🕒 ' + kanaEsc(n.judul || 'Event Koin') + '</b>' +
+      '<small>Dimulai ' + kanaEsc(fmtTglChat(n.mulai)) + ' · koin ×' + Number(n.pengali) + '</small></div><span class="ev-panah">›</span>';
+  }
+}
+function evInfo() {
   evMuat();
-  var a = ev.aktif;
-  if (!el) { el = document.createElement('div'); el.id = 'ev-banner'; pane.insertBefore(el, pane.firstChild); }
-  el.className = 'ev-banner' + (a.pengali >= 3 ? ' x3' : '');
-  el.innerHTML = '<span class="ev-x">×' + Number(a.pengali) + '</span><div class="ev-isi"><b>' + kanaEsc(a.judul || 'Event Koin') + '</b>' +
-    '<small>Koin ×' + Number(a.pengali) + ' sampai ' + kanaEsc(fmtTglChat(a.selesai)) + ' · ' + (a.sisa <= 1 ? 'hari terakhir!' : 'sisa ' + a.sisa + ' hari') + '</small></div>';
+  var a = ev.aktif || ev.berikut;
+  if (!a) return;
+  var p = Number(a.pengali);
+  var teks = ev.aktif
+    ? 'Sampai ' + fmtTglChat(a.selesai) + ', setiap XP yang kamu dapat memberi koin ×' + p + ' (koin tambahan +' + (p - 1) + '× dari biasanya). XP dan peringkatmu tidak berubah. Bonus masuk otomatis beberapa detik setelah XP bertambah.'
+    : 'Mulai ' + fmtTglChat(a.mulai) + ' sampai ' + fmtTglChat(a.selesai) + ', setiap XP yang kamu dapat memberi koin ×' + p + '. Ayo siapkan diri!';
+  tampilkanCustomAlert('🎉 ' + (a.judul || 'Event Koin') + ' ×' + p, teks);
 }
 
 // ---------- menu Sensei/Admin: tombol Buat Event (di tab Setting, hanya akun admin) ----------
