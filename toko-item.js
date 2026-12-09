@@ -69,6 +69,6 @@ var TOKO_ITEM = [
   { id: 'ms-オレンジ夕暮れ帰路 (R)', jenis: 'musik',  nama: 'オレンジ夕暮れ帰路 (R)', ico: ' 🎶', ket: 'Musik latar nuansa melodi pagi/stasiun', harga: 500, url: '曲/オレンジ夕暮れ帰路 (R).mp3' },
   { id: 'ms-コンビニ前', jenis: 'musik',  nama: 'コンビニ前', ico: ' 🎶', ket: 'Musik latar nuansa melodi pagi/stasiun', harga: 500, url: '曲/コンビニ前.mp3' },
   { id: 'ms-コーヒー片手海上大合唱(R)', jenis: 'musik',  nama: 'コーヒー片手海上大合唱(R)', ico: ' 🎶', ket: 'Musik latar nuansa melodi pagi/stasiun', harga: 500, url: '曲/コーヒー片手海上大合唱(R).mp3' },
-  { id: 'ms-あいみょん - マリーゴールド', jenis: 'musik',  nama: 'あいみょん - マリーゴールド', ico: ' 🎶', ket: 'Musik latar nuansa melodi pagi/stasiun', harga: 500, url: '曲/あいみょん - マリーゴールド.mp3' },
-  { id: 'ms-髭男dism - Pretender', jenis: 'musik',  nama: '髭男dism - Pretender', ico: ' 🎶', ket: 'Musik latar nuansa melodi pagi/stasiun', harga: 500, url: '曲/髭男dism - Pretender.mp3' },
+  { id: 'ms-あいみょん - マリーゴールド', jenis: 'musik',  nama: 'あいみょん - マリーゴールド', ico: ' 🎶', ket: 'Musik latar nuansa melodi pagi/stasiun', harga: 1000, url: '曲/あいみょん - マリーゴールド.mp3' },
+  { id: 'ms-髭男dism - Pretender', jenis: 'musik',  nama: '髭男dism - Pretender', ico: ' 🎶', ket: 'Musik latar nuansa melodi pagi/stasiun', harga: 1000, url: '曲/髭男dism - Pretender.mp3' },
 ];
