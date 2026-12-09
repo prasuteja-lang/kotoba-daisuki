@@ -1848,14 +1848,204 @@ function gelarIko(it, px) {
   }
   return kanaEsc(it ? it.ico : '');
 }
+// ===== TRANSFER KOIN (lewat menu Profil) =====
+// Transfer dicatat di server (sheet "Transfer_Koin"), BUKAN di HP, supaya tidak bisa diakali dan saldo penerima ikut bertambah.
+//   koinTotal = floor(XP / KOIN_RASIO) + koin diterima - koin dikirim
+// Hanya bisa dilakukan saat online. XP & peringkat pengirim maupun penerima tidak berubah.
+var TF_MIN = 1;          // minimal koin per transfer
+var TF_MAKS = 5000;      // maksimal koin per transfer (ubah sesuai kebutuhan; server memakai batas yang sama di TransferKoin.gs)
+var tf = { nama: '', masuk: 0, keluar: 0, riwayat: [], kirim: false, konfirmKunci: '', konfirmT: null, idKunci: '', id: '', tSegar: 0 };
+function tfKunci() { return 'kotoba_tf|' + studentName; }
+function tfMuat() {
+  if (tf.nama === studentName) return;
+  tf.nama = studentName; tf.masuk = 0; tf.keluar = 0; tf.riwayat = [];
+  try {
+    var d = JSON.parse(localStorage.getItem(tfKunci()) || 'null');
+    if (d && typeof d === 'object') { tf.masuk = Number(d.masuk) || 0; tf.keluar = Number(d.keluar) || 0; tf.riwayat = Array.isArray(d.riwayat) ? d.riwayat : []; }
+  } catch (e) {}
+}
+function tfBersih() {
+  if (typeof tf === 'undefined' || !tf || !studentName) return 0;
+  tfMuat();
+  return (tf.masuk || 0) - (tf.keluar || 0);
+}
+// data dari server selalu menjadi acuan (menimpa, bukan digabung)
+function tfTerapkan(d) {
+  if (!d || typeof d !== 'object' || !studentName) return;
+  tfMuat();
+  tf.masuk = Number(d.masuk) || 0; tf.keluar = Number(d.keluar) || 0;
+  tf.riwayat = Array.isArray(d.riwayat) ? d.riwayat : [];
+  try { localStorage.setItem(tfKunci(), JSON.stringify({ masuk: tf.masuk, keluar: tf.keluar, riwayat: tf.riwayat })); } catch (e) {}
+  tfAman(koinPerbarui);
+  tfAman(tfRenderModal);
+}
+function tfAman(fn) { try { fn(); } catch (e) { try { console.error('[transfer]', e); } catch (e2) {} } }
+function tfSegarkan(paksa) {
+  if (!studentName || typeof google === 'undefined') return;
+  if (!paksa && Date.now() - tf.tSegar < 20000) return;
+  tf.tSegar = Date.now();
+  var nama = studentName;
+  google.script.run
+    .withSuccessHandler(function(d) { if (nama === studentName) tfTerapkan(d); })
+    .withFailureHandler(function() {})
+    .getTransferKoin(nama);
+}
+// tombol "Transfer Koin" di tab Profil (dibuat lewat JS tepat di bawah chip koin, tidak perlu mengubah index.html)
+function tfPasangTombol() {
+  var k = document.getElementById('pf-koin');
+  if (!k || !k.parentNode) return;
+  var b = document.getElementById('pf-transfer');
+  if (!b) {
+    b = document.createElement('button');
+    b.type = 'button'; b.id = 'pf-transfer'; b.className = 'pf-transfer';
+    b.onclick = tfBuka;
+    b.innerHTML = '💸 Transfer Koin';
+    k.parentNode.insertBefore(b, k.nextSibling);
+  }
+  b.classList.toggle('hidden', !achSiap());
+}
+function tfEl(id) { return document.getElementById(id); }
+function tfStatus(teks, jenis) {
+  var el = tfEl('tf-status'); if (!el) return;
+  el.textContent = teks || '';
+  el.className = 'tf-status' + (jenis ? ' ' + jenis : '');
+}
+function tfBuka() {
+  if (!achSiap()) { questToast('Silakan login dulu'); return; }
+  var m = tfEl('tf-modal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'tf-modal'; m.className = 'modal modal-hidden';
+    m.onclick = function(e) { if (e.target === m) tfTutup(); };
+    m.innerHTML =
+      '<div class="modal-content tf-box">' +
+        '<div class="tf-judul">💸 Transfer Koin</div>' +
+        '<div class="tf-saldo" id="tf-saldo"></div>' +
+        '<label for="tf-penerima">Kirim ke (nama penerima)</label>' +
+        '<input type="text" id="tf-penerima" list="tf-daftar" placeholder="Ketik nama temanmu" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40">' +
+        '<datalist id="tf-daftar"></datalist>' +
+        '<label for="tf-jumlah">Jumlah koin</label>' +
+        '<input type="number" id="tf-jumlah" inputmode="numeric" min="' + TF_MIN + '" max="' + TF_MAKS + '" placeholder="0">' +
+        '<div class="tf-chips">' +
+          [10, 50, 100, 500].map(function(n) { return '<button type="button" class="tf-chip" data-n="' + n + '">' + n + '</button>'; }).join('') +
+        '</div>' +
+        '<label for="tf-catatan">Catatan (boleh dikosongkan)</label>' +
+        '<input type="text" id="tf-catatan" placeholder="mis. Terima kasih sudah membantu!" maxlength="40">' +
+        '<div class="tf-status" id="tf-status"></div>' +
+        '<button type="button" class="tf-kirim" id="tf-kirim">Kirim Koin</button>' +
+        '<button type="button" class="tf-tutup" id="tf-tutup">Tutup</button>' +
+        '<div class="tf-rw-judul">Riwayat transfer terakhir</div>' +
+        '<div id="tf-riwayat"></div>' +
+      '</div>';
+    document.body.appendChild(m);
+    tfEl('tf-kirim').onclick = tfKirim;
+    tfEl('tf-tutup').onclick = tfTutup;
+    Array.prototype.forEach.call(m.querySelectorAll('.tf-chip'), function(c) {
+      c.onclick = function() { tfEl('tf-jumlah').value = c.getAttribute('data-n'); tfResetKonfirm(); };
+    });
+    ['tf-penerima', 'tf-jumlah', 'tf-catatan'].forEach(function(i) { tfEl(i).addEventListener('input', tfResetKonfirm); });
+  }
+  m.classList.remove('modal-hidden');
+  tfStatus('');
+  tfResetKonfirm();
+  tfIsiDaftar();
+  tfRenderModal();
+  tfSegarkan(true);
+  if (typeof muatPeringkat === 'function') { try { muatPeringkat(false); } catch (e) {} }   // supaya daftar nama teman terisi
+}
+function tfTutup() {
+  var m = tfEl('tf-modal'); if (m) m.classList.add('modal-hidden');
+  tfResetKonfirm();
+}
+// saran nama dari papan peringkat (pengguna tetap boleh mengetik nama sendiri)
+function tfIsiDaftar() {
+  var dl = tfEl('tf-daftar'); if (!dl) return;
+  var top = (typeof lbState !== 'undefined' && lbState && lbState.data && lbState.data.top) || [], me = String(studentName || '').toLowerCase(), h = '';
+  top.forEach(function(r) {
+    var n = String(r.nama || '');
+    if (n && n.toLowerCase() !== me) h += '<option value="' + kanaEsc(n).replace(/"/g, '&quot;') + '"></option>';
+  });
+  dl.innerHTML = h;
+}
+function tfRenderModal() {
+  var m = tfEl('tf-modal'); if (!m || m.classList.contains('modal-hidden')) return;
+  var s = tfEl('tf-saldo');
+  if (s) s.innerHTML = koinImg('besar') + '<span><small>Koinmu</small><b>' + fmtAngka(koinSaldo()) + '</b></span>';
+  tfIsiDaftar();
+  var r = tfEl('tf-riwayat'); if (!r) return;
+  tfMuat();
+  if (!tf.riwayat.length) { r.innerHTML = '<div class="tf-kosong">Belum ada transfer.</div>'; return; }
+  var h = '';
+  tf.riwayat.slice(0, 10).forEach(function(x) {
+    var masuk = x.arah === 'masuk';
+    h += '<div class="tf-rw ' + (masuk ? 'masuk' : 'keluar') + '">' +
+      '<div class="tf-rw-txt"><b>' + (masuk ? 'Dari ' : 'Ke ') + kanaEsc(x.nama) + '</b>' +
+      '<small>' + kanaEsc(x.waktu || '') + (x.catatan ? ' · ' + kanaEsc(x.catatan) : '') + '</small></div>' +
+      '<div class="tf-rw-jml">' + (masuk ? '+' : '−') + fmtAngka(x.jumlah) + ' ' + koinImg('kecil') + '</div></div>';
+  });
+  r.innerHTML = h;
+}
+function tfResetKonfirm() {
+  clearTimeout(tf.konfirmT); tf.konfirmKunci = '';
+  var b = tfEl('tf-kirim');
+  if (b && !tf.kirim) { b.textContent = 'Kirim Koin'; b.classList.remove('konfirm'); }
+}
+// Kirim = ketuk dua kali (sama seperti beli di Toko): 1) tombol jadi "Yakin?"  2) koin dikirim
+function tfKirim() {
+  if (tf.kirim) return;
+  var penerima = String(tfEl('tf-penerima').value || '').trim().replace(/\s+/g, ' ');
+  var jumlah = Math.floor(Number(tfEl('tf-jumlah').value));
+  var catatan = String(tfEl('tf-catatan').value || '').trim().slice(0, 40);
+  if (!penerima) { tfStatus('Isi nama penerima dulu ya.', 'salah'); return; }
+  if (penerima.toLowerCase() === String(studentName || '').toLowerCase()) { tfStatus('Tidak bisa transfer ke diri sendiri.', 'salah'); return; }
+  if (!(jumlah >= TF_MIN)) { tfStatus('Jumlah koin minimal ' + TF_MIN + '.', 'salah'); return; }
+  if (jumlah > TF_MAKS) { tfStatus('Maksimal ' + fmtAngka(TF_MAKS) + ' koin per transfer.', 'salah'); return; }
+  if (jumlah > koinSaldo()) { tfStatus('Koinmu belum cukup. Saldo: ' + fmtAngka(koinSaldo()) + ' koin.', 'salah'); return; }
+  if (navigator.onLine === false) { tfStatus('Transfer butuh internet. Sambungkan dulu, lalu coba lagi.', 'salah'); return; }
+  var kunci = penerima.toLowerCase() + '|' + jumlah + '|' + catatan, btn = tfEl('tf-kirim');
+  if (tf.konfirmKunci !== kunci) {
+    tf.konfirmKunci = kunci;
+    btn.textContent = 'Yakin? Kirim ' + fmtAngka(jumlah) + ' koin ke ' + penerima;
+    btn.classList.add('konfirm');
+    tfStatus('Ketuk sekali lagi untuk mengirim. Transfer tidak bisa dibatalkan.', '');
+    clearTimeout(tf.konfirmT);
+    tf.konfirmT = setTimeout(function() { tfResetKonfirm(); tfStatus(''); }, 5000);
+    return;
+  }
+  clearTimeout(tf.konfirmT); tf.konfirmKunci = '';
+  // id unik per transfer; bila koneksi putus lalu diulang dengan isi yang sama, id yang sama dipakai (server menolak ganda)
+  if (tf.idKunci !== kunci || !tf.id) { tf.idKunci = kunci; tf.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  tf.kirim = true;
+  btn.disabled = true; btn.classList.remove('konfirm'); btn.textContent = 'Mengirim...';
+  tfStatus('');
+  var nama = studentName;
+  function selesai() { tf.kirim = false; btn.disabled = false; btn.textContent = 'Kirim Koin'; }
+  google.script.run
+    .withSuccessHandler(function(r) {
+      selesai();
+      if (nama !== studentName) return;
+      if (!r || !r.ok) { tfStatus((r && r.pesan) || 'Transfer gagal. Coba lagi.', 'salah'); if (r && r.masuk != null) tfTerapkan(r); return; }
+      tf.idKunci = ''; tf.id = '';
+      tfEl('tf-jumlah').value = ''; tfEl('tf-catatan').value = '';
+      tfTerapkan(r);
+      tfStatus('✅ ' + fmtAngka(jumlah) + ' koin terkirim ke ' + (r.penerima || penerima) + '.', 'ok');
+      questToast('💸 ' + fmtAngka(jumlah) + ' koin terkirim ke ' + (r.penerima || penerima));
+      try { if (navigator.vibrate) navigator.vibrate([18, 40, 18]); } catch (e) {}
+    })
+    .withFailureHandler(function(err) {
+      selesai();
+      tfStatus('Koneksi bermasalah, transfer belum pasti terkirim. Cek riwayat dulu sebelum mengulang.', 'salah');
+      tfSegarkan(true);
+    })
+    .transferKoin(nama, penerima, jumlah, catatan, tf.id);
+}
 function tokoItem(id) {
   for (var i = 0; i < TOKO_ITEM.length; i++) if (TOKO_ITEM[i].id === id) return TOKO_ITEM[i];
   return null;
 }
 function koinTotal() {
   if (!achSiap()) return 0;
-  var t = Math.floor(levelInfo().xp / KOIN_RASIO);
-  return koinAdmin() ? Math.max(t, KOIN_ADMIN) : t;
+  var t = Math.floor(levelInfo().xp / KOIN_RASIO) + tfBersih();      // + koin diterima - koin dikirim (transfer)
+  return koinAdmin() ? Math.max(t, KOIN_ADMIN) : Math.max(0, t);
 }
 function koinDipakai() {
   if (!achSiap()) return 0;
@@ -2061,6 +2251,7 @@ function gabungPencapaian(c) {
   if (questState.lastDone && questState.lastDone !== questTanggal(0) && questState.lastDone !== questTanggal(-1)) questState.streak = 0;
   try { terapkanDekorasi(); } catch (e) {}
   achSimpan(); questSimpan();   // sekaligus mengirim data gabungan ke server
+  tfAman(function() { tfSegarkan(true); });   // saldo koin ikut transfer yang diterima
 }
 
 function setQuestData(d) {
@@ -2156,6 +2347,8 @@ function renderProfil() {
   document.getElementById('pf-streak').textContent = st > 0 ? '🔥 ' + st + ' Hari Berturut-turut!' : '🔥 Mulai streak-mu hari ini!';
   renderLevel();
   terapkanDekorasi();
+  tfAman(tfPasangTombol);
+  tfAman(tfSegarkan);
 }
 
 // ===== Sapaan di Menu Utama =====
