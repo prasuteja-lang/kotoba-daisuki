@@ -5241,6 +5241,13 @@ function ujianTandaiBlank(s, teks) {
   if (!m || !t) return t;
   return t.replace(new RegExp('[（(]\\s*' + m[1] + '\\s*[.．]?[\\s_＿]*[）)]'), function (x) { return '[[' + x + ']]'; });
 }
+/* Pilihan jawaban berupa link (mis. Listening "pilih gambar yang cocok"): link Google Drive diubah ke gambar. */
+function ujianAdaUrl(t) { return /^https?:\/\/\S+$/i.test(String(t == null ? '' : t).trim()); }
+function ujianUrlGambarOpsi(u) {
+  u = String(u == null ? '' : u).trim();
+  var m = u.match(/\/d\/([\w-]{10,})/) || u.match(/[?&]id=([\w-]{10,})/);
+  return (m && /drive\.google|googleusercontent/.test(u)) ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800' : u;
+}
 function ujianAdaDokkai(s) { return !!(s && (s.dokkai || s.dokkaiTeks || s.dokkaiGambar || s.dokkaiAudio)); }
 function ujianSamaDokkai(a, b) {
   if (!a || !b || !ujianAdaDokkai(a) || !ujianAdaDokkai(b)) return false;
@@ -5497,7 +5504,9 @@ function ujianBlokSoal(k, idx, tinjau) {
       else kls += ' pudar';
     } else if (p === pilih) kls += ' pilih';
     var ot = s.opsi[urut[p]], og = s.opsiGambar && s.opsiGambar[urut[p]];
-    var isiOp = (og ? '<img class="uj-op-img" src="' + kanaEsc(og) + '" alt="Pilihan ' + 'ABCD'.charAt(p) + '">' : '') +
+    if (!og && ujianAdaUrl(ot)) { og = ot; ot = ''; }            // isi pilihan berupa link = gambar
+    if (og) og = ujianUrlGambarOpsi(og);
+    var isiOp = (og ? '<img class="uj-op-img" src="' + kanaEsc(og) + '" alt="Pilihan ' + 'ABCD'.charAt(p) + '" onerror="this.replaceWith(document.createTextNode(\'(gambar belum bisa dimuat)\'))">' : '') +
       (String(ot || '').trim() ? (polos ? ujianTeksFuri(ot, false, true) : ujianTeksFuri(ot, false)) : '');
     h += '<button class="' + kls + '"' + (tinjau ? ' disabled' : ' onclick="ujianPilihJawab(' + p + ')"') + '>' +
       '<span class="uj-huruf">' + 'ABCD'.charAt(p) + '</span><span class="uj-teks-op">' + isiOp + '</span></button>';
