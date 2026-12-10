@@ -4955,7 +4955,7 @@ function ujianMuat() {
   var tipe = ujianState.tab, level = ujianState.level;
   google.script.run
     .withSuccessHandler(function (d) {
-      ujianData.cache[kunci] = (d && d.soal) || [];
+      ujianData.cache[kunci] = ((d && d.soal) || []).map(ujianNormal);
       ujianData.status[kunci] = 'siap';
       if (!ujianKuis && kunci === ujianKunci()) ujianRender();   // jangan ganggu soal yang sedang dikerjakan
     })
@@ -5141,7 +5141,7 @@ function ujianAcak(arr) {
 function ujianSiapAcak(k) {
   k.acak = k.list.map(function (s) {
     var idx = [];
-    for (var i = 0; i < 4; i++) if (String((s.opsi && s.opsi[i]) || '').trim()) idx.push(i);
+    for (var i = 0; i < 4; i++) if (String((s.opsi && s.opsi[i]) || '').trim() || (s.opsiGambar && s.opsiGambar[i])) idx.push(i);
     return ujianAcak(idx);
   });
 }
@@ -5227,28 +5227,82 @@ function ujianHash(t) {
 var UJIAN_RE_KANJI = /[\u4e00-\u9fff\u3005]/;
 function ujianModeMoji(s) { return /moji|goi|kosakata|vocab|script/i.test(String((s && s.bagian) || '')); }
 
+/* ---------- Cara baca soal ala JFT模擬試験 ----------
+   - [[kata]] di teks soal/bacaan = kata yang ditanyakan: merah, tebal, bergaris bawah, TANPA furigana.
+   - Soal yang berisi "(1.)" menyorot blank "( 1. )" yang sama di teks bacaan (Dokkai).
+   - Satu teks Dokkai dipakai beberapa nomor: soal yang berbagi bacaan ditandai garis kuning di navigasi.
+   - Soal yang memuat [[...]] (cara baca/kosakata): pilihan jawaban tanpa furigana agar tidak membocorkan jawaban. */
+function ujianPotong(t) { return String(t == null ? '' : t).split(/\[\[(.+?)\]\]/); }   // indeks ganjil = kata [[...]]
+function ujianAdaGoi(t) { return /\[\[.+?\]\]/.test(String(t || '')); }
+function ujianOpsiPolos(s) { return ujianModeMoji(s) || ujianAdaGoi(s && s.soal); }
+function ujianTandaiBlank(s, teks) {
+  var t = String(teks == null ? '' : teks);
+  var m = String((s && s.soal) || '').match(/^\s*[（(]\s*(\d+)\s*[.．]?\s*[）)]/);
+  if (!m || !t) return t;
+  return t.replace(new RegExp('[（(]\\s*' + m[1] + '\\s*[.．]?[\\s_＿]*[）)]'), function (x) { return '[[' + x + ']]'; });
+}
+function ujianAdaDokkai(s) { return !!(s && (s.dokkai || s.dokkaiTeks || s.dokkaiGambar || s.dokkaiAudio)); }
+function ujianSamaDokkai(a, b) {
+  if (!a || !b || !ujianAdaDokkai(a) || !ujianAdaDokkai(b)) return false;
+  if (a.dokkai || b.dokkai) return !!a.dokkai && a.dokkai === b.dokkai;
+  return !!((a.dokkaiTeks && a.dokkaiTeks === b.dokkaiTeks) || (a.dokkaiGambar && a.dokkaiGambar === b.dokkaiGambar));
+}
+function ujianGrp(k, i) { return ujianSamaDokkai(k.list[i], k.list[i - 1]) || ujianSamaDokkai(k.list[i], k.list[i + 1]); }
+
+/* Terima dua bentuk baris soal: bentuk app ini (soal, opsi[], jawaban, dokkaiTeks...) dan bentuk JFT模擬試験
+   (q, bacaan, img, aud, topik, opts[{k,t,i}], ans). Bentuk JFT diubah ke bentuk app ini. */
+function ujianNormal(r) {
+  if (!r || typeof r !== 'object') return r;
+  if (r.q === undefined && r.opts === undefined && r.bacaan === undefined && r.img === undefined && r.aud === undefined && r.topik === undefined) return r;
+  var o = {}, k;
+  for (k in r) o[k] = r[k];
+  if (o.soal == null && r.q != null) o.soal = r.q;
+  if (!o.dokkaiTeks && r.bacaan) o.dokkaiTeks = r.bacaan;
+  if (!o.gambar && r.img) o.gambar = r.img;
+  if (!o.audio && r.aud) o.audio = r.aud;
+  if (!o.mondai && r.topik) o.mondai = r.topik;
+  if (r.opts && !o.opsi) {
+    o.opsi = ['', '', '', '']; o.opsiGambar = ['', '', '', ''];
+    r.opts.forEach(function (x, i) { if (i < 4 && x) { o.opsi[i] = x.t || ''; o.opsiGambar[i] = x.i || ''; } });
+    if (!o.jawaban && r.ans) {
+      var pos = r.opts.map(function (x) { return x && x.k; }).indexOf(r.ans);
+      if (pos >= 0) o.jawaban = 'ABCD'.charAt(pos);
+    }
+  }
+  return o;
+}
+
 /* Daftar teks yang perlu furigana untuk satu soal */
 function ujianFuriTeks(s) {
   var arr = [];
-  if (s.soal) arr.push(s.soal);
-  if (s.teks) arr.push(s.teks);
-  if (s.dokkaiTeks) arr.push(s.dokkaiTeks);
-  if (!ujianModeMoji(s) && s.opsi) s.opsi.forEach(function (o) { if (o) arr.push(o); });
-  return arr.map(ujianBersih).filter(function (t) { return t && t.length <= 400 && UJIAN_RE_KANJI.test(t); });
+  function tambah(t) {
+    ujianPotong(t).forEach(function (p, i) { if (i % 2 === 0) { p = p.trim(); if (p) arr.push(p); } });   // [[...]] tidak diberi furigana
+  }
+  if (s.soal) tambah(ujianBersih(s.soal));
+  if (s.teks) tambah(ujianTandaiBlank(s, ujianBersih(s.teks)));
+  if (s.dokkaiTeks) tambah(ujianTandaiBlank(s, ujianBersih(s.dokkaiTeks)));
+  if (!ujianOpsiPolos(s) && s.opsi) s.opsi.forEach(function (o) { if (o) tambah(ujianBersih(o)); });
+  return arr.filter(function (t) { return t.length <= 400 && UJIAN_RE_KANJI.test(t); });
 }
 
 /* Ubah teks menjadi HTML; sisipkan <ruby> bila furigana tersedia */
-function ujianTeksFuri(t, lindungiKurung) {
-  var bersih = ujianBersih(t);
-  var html = kanaEsc(bersih);
-  if (ujianFuri.on) {
-    var an = ujianFuri.cache[ujianHash(bersih)];
+function ujianFuriPotong(p, lindungiKurung, tanpaFuri) {
+  var m = String(p).match(/^(\s*)([\s\S]*?)(\s*)$/), inti = m[2], html = kanaEsc(inti);
+  if (ujianFuri.on && !tanpaFuri && inti) {
+    var an = ujianFuri.cache[ujianHash(inti)];
     if (an) {
       var x = kanaEsc(an);
-      if (lindungiKurung) x = x.replace(/「[^」]*」/g, function (m) { return m.replace(/\[[^\]]*\]/g, ''); });
+      if (lindungiKurung) x = x.replace(/「[^」]*」/g, function (mm) { return mm.replace(/\[[^\]]*\]/g, ''); });
       html = x.replace(/([\u4e00-\u9fff\u3005\u3006\u30f6]+)\[([^\]]+)\]/g, '<ruby>$1<rt>$2</rt></ruby>');
     }
   }
+  return kanaEsc(m[1]) + html + kanaEsc(m[3]);
+}
+function ujianTeksFuri(t, lindungiKurung, tanpaFuri) {
+  var html = '';
+  ujianPotong(ujianBersih(t)).forEach(function (p, i) {
+    html += (i % 2) ? '<mark class="uj-goi">' + kanaEsc(p) + '</mark>' : ujianFuriPotong(p, lindungiKurung, tanpaFuri);
+  });
   return html.replace(/\r?\n/g, '<br>');
 }
 
@@ -5409,24 +5463,25 @@ function ujianBlokSoal(k, idx, tinjau) {
   var n = k.list.length, s = k.list[idx], urut = k.acak[idx];
   var posBenar = urut.indexOf(ujianKunciAsli(s));
   var pilih = k.jawaban[idx];
+  var polos = ujianOpsiPolos(s);
   var h = '<div class="uj-kartu">';
-  var noDk = '';
-  if (s.dokkai) {
+  var noDk = '', adaDk = ujianAdaDokkai(s);
+  if (adaDk) {
     var anggota = [], posDk = 0;
-    for (var q = 0; q < n; q++) if (k.list[q].dokkai === s.dokkai) { if (q === idx) posDk = anggota.length; anggota.push(q); }
+    for (var q = 0; q < n; q++) if (ujianSamaDokkai(k.list[q], s)) { if (q === idx) posDk = anggota.length; anggota.push(q); }
     noDk = '<span class="uj-dokkai-no">Pertanyaan ' + (posDk + 1) + ' dari ' + anggota.length + '</span>';
   }
   if (s.mondai || noDk) h += '<div class="uj-tagbaris">' + (s.mondai ? '<span class="uj-tag">' + kanaEsc(s.mondai) + '</span>' : '') + noDk + '</div>';
-  if (s.dokkai) {
+  if (adaDk) {
     if (s.dokkaiAudio) h += '<audio class="uj-audio" controls preload="none" src="' + kanaEsc(s.dokkaiAudio) + '"></audio>';
     if (s.dokkaiGambar) h += '<img class="uj-dokkai-img" src="' + kanaEsc(s.dokkaiGambar) + '" alt="Teks Dokkai" onclick="this.classList.toggle(\'zoom\')" onerror="this.style.display=\'none\'">';
-    if (s.dokkaiTeks) h += '<div class="uj-teks">' + ujianTeksFuri(s.dokkaiTeks, false) + '</div>';
+    if (s.dokkaiTeks) h += '<div class="uj-teks uj-bacaan">' + ujianTeksFuri(ujianTandaiBlank(s, s.dokkaiTeks), false) + '</div>';
   }
   if (s.audio) h += '<audio class="uj-audio" controls preload="none" src="' + kanaEsc(s.audio) + '"></audio>';
   if (s.gambar) h += '<img class="uj-gambar" src="' + kanaEsc(s.gambar) + '" alt="" onerror="this.style.display=\'none\'">';
-  if (s.teks) h += '<div class="uj-teks">' + ujianTeksFuri(s.teks, false) + '</div>';
+  if (s.teks) h += '<div class="uj-teks uj-bacaan">' + ujianTeksFuri(ujianTandaiBlank(s, s.teks), false) + '</div>';
   if (s.soal) h += '<div class="uj-soal">' + ujianTeksFuri(s.soal, ujianModeMoji(s)) + '</div>';
-  else if (s.dokkai) h += '<div class="uj-soal-dokkai">Pilih jawaban yang paling tepat' + (s.no ? ' (No. ' + kanaEsc(s.no) + ')' : '') + '</div>';
+  else if (adaDk) h += '<div class="uj-soal-dokkai">Pilih jawaban yang paling tepat' + (s.no ? ' (No. ' + kanaEsc(s.no) + ')' : '') + '</div>';
   h += '</div><div class="uj-opsi">';
   for (var p = 0; p < urut.length; p++) {
     var kls = 'uj-op';
@@ -5435,8 +5490,11 @@ function ujianBlokSoal(k, idx, tinjau) {
       else if (p === pilih) kls += ' salah';
       else kls += ' pudar';
     } else if (p === pilih) kls += ' pilih';
+    var ot = s.opsi[urut[p]], og = s.opsiGambar && s.opsiGambar[urut[p]];
+    var isiOp = (og ? '<img class="uj-op-img" src="' + kanaEsc(og) + '" alt="Pilihan ' + 'ABCD'.charAt(p) + '">' : '') +
+      (String(ot || '').trim() ? (polos ? ujianTeksFuri(ot, false, true) : ujianTeksFuri(ot, false)) : '');
     h += '<button class="' + kls + '"' + (tinjau ? ' disabled' : ' onclick="ujianPilihJawab(' + p + ')"') + '>' +
-      '<span class="uj-huruf">' + 'ABCD'.charAt(p) + '</span><span class="uj-teks-op">' + (ujianModeMoji(s) ? kanaEsc(ujianBersih(s.opsi[urut[p]])) : ujianTeksFuri(s.opsi[urut[p]], false)) + '</span></button>';
+      '<span class="uj-huruf">' + 'ABCD'.charAt(p) + '</span><span class="uj-teks-op">' + isiOp + '</span></button>';
   }
   h += '</div>';
   if (tinjau) {
@@ -5457,11 +5515,11 @@ function ujianHitung(k) {
 function ujianGridNav(k) {
   var n = k.list.length, g = '';
   for (var i = 0; i < n; i++) {
-    g += '<button class="uj-nv' + (k.jawaban[i] !== null ? ' dj' : '') + (k.ragu[i] ? ' rg' : '') + (i === k.i ? ' now' : '') +
+    g += '<button class="uj-nv' + (k.jawaban[i] !== null ? ' dj' : '') + (k.ragu[i] ? ' rg' : '') + (i === k.i ? ' now' : '') + (ujianGrp(k, i) ? ' grp' : '') +
       '" onclick="ujianKe(' + i + ')">' + (i + 1) + '</button>';
   }
   return '<div class="uj-nav"><div class="uj-nav-judul">Navigasi soal</div><div class="uj-nav-grid">' + g + '</div>' +
-    '<div class="uj-nav-ket"><span><i class="sd"></i>Sudah dijawab</span><span><i class="rg"></i>Ragu-ragu</span><span><i class="bl"></i>Belum</span></div>' +
+    '<div class="uj-nav-ket"><span><i class="sd"></i>Sudah dijawab</span><span><i class="rg"></i>Ragu-ragu</span><span><i class="bl"></i>Belum</span>' + (k.list.some(function (x, i) { return ujianGrp(k, i); }) ? '<span><i class="gp"></i>Satu bacaan</span>' : '') + '</div>' +
     '<div class="uj-aksi kanan"><button class="uj-btn kirim" onclick="ujianMintaKonfirmasi(\'kirim\')">Selesai &amp; kirim jawaban</button></div></div>';
 }
 
@@ -5569,7 +5627,7 @@ function ujianRenderHasil() {
   for (var i = 0; i < n; i++) {
     var st = ujianStatusSoal(k, i);
     if (st === 'ks') kosong++;
-    g += '<button class="uj-nv ' + st + (i === k.tinjau ? ' now' : '') + '" onclick="ujianTinjau(' + i + ')">' + (i + 1) + '</button>';
+    g += '<button class="uj-nv ' + st + (i === k.tinjau ? ' now' : '') + (ujianGrp(k, i) ? ' grp' : '') + '" onclick="ujianTinjau(' + i + ')">' + (i + 1) + '</button>';
   }
   var salah = n - k.skor - kosong;
   var persen = Math.round(k.skor / n * 100);
