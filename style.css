@@ -1663,7 +1663,8 @@ html.dark .uj-kartu rt, html.dark .uj-op rt { color:var(--glow); }
 .uj-goi { background:none; color:#d2362b; font-weight:900; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:6px; padding:0; }
 .uj-teks.uj-bacaan { border-left:6px solid var(--ac); line-height:1.95; font-size:17px; }
 .uj-info-kosong { margin:0 0 12px; padding:8px 12px; border-radius:10px; font-size:12px; font-weight:700; color:#92400e; background:#fffbeb; border:1px dashed #f59e0b; word-break:break-word; }
-.uj-op-img { display:block; max-width:100%; max-height:150px; border-radius:8px; margin:0 0 6px; }
+.uj-op-img { display:block; max-width:100%; max-height:220px; width:auto; border-radius:8px; margin:0 auto 6px; background:#fff; }
+.uj-op:has(.uj-op-img) .uj-teks-op { text-align:center; }
 .uj-nav-grid { row-gap:14px; }
 .uj-nv { position:relative; }
 .uj-nv.grp::after { content:""; position:absolute; left:50%; bottom:-8px; width:16px; height:4px; margin-left:-8px; border-radius:2px; background:#f2a900; }
