@@ -1659,6 +1659,17 @@ html.dark .uj-furi-info.err { color:#fcd34d; }
 html.dark .uj-kartu rt, html.dark .uj-op rt { color:var(--glow); }
 
 
+/* ---- Ujian: cara baca soal ala JFT (kata [[...]] merah, teks Dokkai, soal satu bacaan) ---- */
+.uj-goi { background:none; color:#d2362b; font-weight:900; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:6px; padding:0; }
+.uj-teks.uj-bacaan { border-left:6px solid var(--ac); line-height:1.95; font-size:17px; }
+.uj-op-img { display:block; max-width:100%; max-height:150px; border-radius:8px; margin:0 0 6px; }
+.uj-nav-grid { row-gap:14px; }
+.uj-nv { position:relative; }
+.uj-nv.grp::after { content:""; position:absolute; left:50%; bottom:-8px; width:16px; height:4px; margin-left:-8px; border-radius:2px; background:#f2a900; }
+.uj-nav-ket i.gp { height:4px; width:16px; border:0; border-radius:2px; background:#f2a900; }
+html.dark .uj-goi { color:#ff7a70; }
+html.dark .uj-teks.uj-bacaan { border-left-color:var(--glow); }
+
 /* ==== Kana: latihan Tebak huruf & Tulis kana ==== */
 #kana-latih-page { --ac:#7c3aed; --bg:#f5f3ff; --glow:#a78bfa; }
 .kn-cell.lemah::before { content:""; position:absolute; top:6px; left:6px; width:7px; height:7px; border-radius:50%; background:#ef4444; }
