@@ -1948,3 +1948,78 @@ html.dark .ev-hentikan { color: #fca5a5; border-color: #b91c1c; }
 .ev-banner.soon { background: linear-gradient(135deg, #3b82f6, #6366f1); box-shadow: 0 4px 12px rgba(99, 102, 241, .25); }
 .ev-banner .ev-isi { flex: 1; gap: 1px; }
 .ev-panah { flex: none; font-size: 24px; opacity: .8; }
+
+/* =====================================================================
+   TAMPILAN KHUSUS PC / LAPTOP (layar >= 1024px + mouse)
+   HP & tablet TIDAK terpengaruh: semua aturan di bawah hanya aktif di PC.
+   ===================================================================== */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+
+  /* 1. Kartu Menu Utama dibuat lebar (halaman lain tetap ukuran semula) */
+  #main-menu-page.card,
+  .card:has(#main-menu-page:not(.hidden)) {
+    width: 92vw;
+    max-width: 1180px;
+    padding: 32px 36px;
+  }
+  #main-menu-page { padding-bottom: 120px; }
+
+  /* 2. Tab Home disusun dengan grid 12 kolom */
+  #tab-home:not(.hidden) {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    gap: 20px;
+    align-items: stretch;
+  }
+  #tab-home > * { grid-column: 1 / -1; margin: 0 !important; }
+  #tab-home > .hidden { display: none !important; }
+
+  /* Baris 1: sapaan (kiri) + banner event (kanan) */
+  #tab-home > .mm-head    { grid-column: span 7; align-self: center; }
+  #tab-home > .ev-banner  { grid-column: span 5; align-self: center; padding: 18px 20px; }
+  #tab-home:not(:has(> .ev-banner:not(.hidden))) > .mm-head { grid-column: 1 / -1; }
+
+  /* Baris 2: Nihongo Adventure (kiri) + 2 game kanji (kanan) */
+  #tab-home > .hm-adv                { grid-column: span 7; }
+  #tab-home > .hm-grid:has(.hm-gimg) { grid-column: span 5; align-content: stretch; }
+  #tab-home > .hm-adv img,
+  #tab-home > .hm-grid:has(.hm-gimg) .hm-gimg img { height: 100%; object-fit: cover; }
+  #tab-home > .hm-grid:has(.hm-gimg) .hm-gimg { height: 100%; }
+
+  /* Baris 3: menu belajar (Kotoba, Kanji, Bunpou, Kana, ...) berjajar penuh */
+  #tab-home > .hm-grid:has(.hm-tile) {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+  }
+  #tab-home .hm-tile { min-height: 150px; padding: 18px; }
+  #tab-home .hm-glyph { font-size: 58px; }
+
+  /* Baris 4: kartu lebar (Ujian, Hiburan, dll.) 3 per baris */
+  #tab-home > .hm-wide { grid-column: span 4; }
+
+  /* Efek hover khusus mouse */
+  #tab-home .hm-tile, #tab-home .hm-wide, #tab-home .hm-gimg,
+  #tab-home .hm-adv, #tab-home .ev-banner { transition: transform .18s ease, box-shadow .18s ease; }
+  #tab-home .hm-tile:hover, #tab-home .hm-wide:hover,
+  #tab-home .hm-gimg:hover, #tab-home .hm-adv:hover, #tab-home .ev-banner:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(15, 23, 42, .25);
+  }
+
+  /* 3. Tab lain (Profile, Toko, Pesan, Setting) tetap rapi di tengah, tidak melar */
+  #main-menu-page .tab-pane:not(#tab-home) { max-width: 760px; margin: 0 auto; }
+
+  /* 4. Menu bar bawah mengikuti lebar kartu, ikon tidak melebar */
+  .bn-inner {
+    max-width: min(1180px, 92vw);
+    justify-content: center;
+    gap: 12px;
+    padding: 8px 16px 12px;
+    border-radius: 18px 18px 0 0;
+  }
+  .bn-item { flex: 0 0 120px; cursor: pointer; }
+  .bn-item:hover { background: rgba(59, 130, 246, .10) !important; }
+  html.dark .bn-item:hover { background: rgba(59, 130, 246, .16) !important; }
+}
