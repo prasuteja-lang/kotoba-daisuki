@@ -2060,3 +2060,76 @@ html.dark .ev-hentikan { color: #fca5a5; border-color: #b91c1c; }
   .bn-inner { background: rgba(255, 255, 255, 0.70); }
   html.dark .bn-inner { background: rgba(15, 23, 42, 0.65); }
 }
+
+/* =====================================================================
+   PC: HALAMAN DALAM SETIAP MENU (Kotoba, Kanji, Bunpou, Kana, Ujian, dll.)
+   Hanya aktif di PC. Halaman login/daftar/ubah password tetap kecil.
+   ===================================================================== */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+
+  /* 1. Kartu halaman dalam dibuat lebar + transparan seperti Menu Utama */
+  .card:not(#main-menu-page):not(#student-identity-page):not(#register-page):not(#ubah-password-page):not(:has(#main-menu-page, #student-identity-page, #register-page, #ubah-password-page)) {
+    width: 92vw;
+    max-width: 1000px;
+    padding: 32px 40px;
+    margin: 0 auto 60px !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: rgba(255, 255, 255, 0.30) !important;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  html.dark .card:not(#main-menu-page):not(#student-identity-page):not(#register-page):not(#ubah-password-page):not(:has(#main-menu-page, #student-identity-page, #register-page, #ubah-password-page)) {
+    background: rgba(15, 23, 42, 0.42) !important;
+  }
+
+  /* 2. Daftar berisi baris sejenis otomatis jadi 2 kolom
+        (hanya bila wadahnya HANYA berisi baris tersebut, jadi aman) */
+  :is(div, section):has(> .kanji-level-header):not(:has(> :not(.kanji-level-header))),
+  :is(div, section):has(> .kanji-kategori-row):not(:has(> :not(.kanji-kategori-row))),
+  :is(div, section):has(> .kanji-item-row):not(:has(> :not(.kanji-item-row))),
+  :is(div, section):has(> .referensi-item-row):not(:has(> :not(.referensi-item-row))),
+  :is(div, section):has(> .rk-card):not(:has(> :not(.rk-card))),
+  #kotoba-list:has(> .kotoba-item),
+  #hafal-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  :is(.kanji-level-header, .kanji-kategori-row, .kanji-item-row, .referensi-item-row, .rk-card, .kotoba-item) {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  /* 3. Grid kartu kanji: lebih banyak kolom */
+  :is(div, section):has(> .kanji-grid-card) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 14px;
+  }
+
+  /* 4. Pilihan Bab: 6 kolom (sebelumnya 3) */
+  #bab-container, #test-bab-container { grid-template-columns: repeat(6, 1fr); gap: 12px; }
+
+  /* 5. Tombol yang tadinya dibatasi 240px dibuat lebih lega */
+  .btn-back, .btn-ready { max-width: 360px !important; }
+
+  /* 6. Soal kuis & flashcard tetap nyaman dibaca (tidak terlalu melar) */
+  .quiz-question-box, .flashcard-wrapper, #write-quiz-page .kt-box, #kl-kanvas {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #quiz-options-container { max-width: 720px; margin: 0 auto; gap: 14px; }
+
+  /* 7. Navigasi nomor soal ujian: 10 kolom */
+  .uj-nav-grid { grid-template-columns: repeat(10, 1fr); }
+
+  /* Efek hover untuk mouse */
+  :is(.kanji-level-header, .kanji-kategori-row, .kanji-item-row, .kotoba-item, .btn-bab, .kanji-grid-card, .rk-card):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, .22);
+  }
+}
