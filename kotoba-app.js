@@ -5253,14 +5253,17 @@ function ujianGrp(k, i) { return ujianSamaDokkai(k.list[i], k.list[i - 1]) || uj
    (q, bacaan, img, aud, topik, opts[{k,t,i}], ans). Bentuk JFT diubah ke bentuk app ini. */
 function ujianNormal(r) {
   if (!r || typeof r !== 'object') return r;
-  if (r.q === undefined && r.opts === undefined && r.bacaan === undefined && r.img === undefined && r.aud === undefined && r.topik === undefined) return r;
   var o = {}, k;
   for (k in r) o[k] = r[k];
-  if (o.soal == null && r.q != null) o.soal = r.q;
-  if (!o.dokkaiTeks && r.bacaan) o.dokkaiTeks = r.bacaan;
-  if (!o.gambar && r.img) o.gambar = r.img;
-  if (!o.audio && r.aud) o.audio = r.aud;
-  if (!o.mondai && r.topik) o.mondai = r.topik;
+  // nama kolom dicocokkan tanpa peduli huruf besar/kecil, spasi, garis bawah (mis. "Teks Dokkai" = dokkaiTeks)
+  var peta = {};
+  for (k in r) peta[String(k).toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, '')] = r[k];
+  function ambil(nama) { for (var i = 0; i < nama.length; i++) { var v = peta[nama[i]]; if (v != null && String(v).trim() !== '') return v; } return ''; }
+  if (o.soal == null || o.soal === '') { var q = ambil(['q', 'pertanyaan', 'question']); if (q !== '') o.soal = q; }
+  if (!o.dokkaiTeks) { var b = ambil(['teksdokkai', 'dokkaiteks', 'bacaan', 'teksbacaan', 'passage', 'bunsho', '文章']); if (b !== '') o.dokkaiTeks = b; }
+  if (!o.gambar) { var g = ambil(['img', 'image']); if (g !== '') o.gambar = g; }
+  if (!o.audio) { var a = ambil(['aud']); if (a !== '') o.audio = a; }
+  if (!o.mondai) { var m = ambil(['topik']); if (m !== '') o.mondai = m; }
   if (r.opts && !o.opsi) {
     o.opsi = ['', '', '', '']; o.opsiGambar = ['', '', '', ''];
     r.opts.forEach(function (x, i) { if (i < 4 && x) { o.opsi[i] = x.t || ''; o.opsiGambar[i] = x.i || ''; } });
@@ -5269,6 +5272,8 @@ function ujianNormal(r) {
       if (pos >= 0) o.jawaban = 'ABCD'.charAt(pos);
     }
   }
+  // Kolom Dokkai berisi teks bacaan itu sendiri (bukan sekadar kode grup): pakai sebagai teks bacaan
+  if (!o.dokkaiTeks && !o.dokkaiGambar && !o.dokkaiAudio && typeof o.dokkai === 'string' && /[。\n]|.{25,}/.test(o.dokkai)) o.dokkaiTeks = o.dokkai;
   return o;
 }
 
@@ -5476,6 +5481,7 @@ function ujianBlokSoal(k, idx, tinjau) {
     if (s.dokkaiAudio) h += '<audio class="uj-audio" controls preload="none" src="' + kanaEsc(s.dokkaiAudio) + '"></audio>';
     if (s.dokkaiGambar) h += '<img class="uj-dokkai-img" src="' + kanaEsc(s.dokkaiGambar) + '" alt="Teks Dokkai" onclick="this.classList.toggle(\'zoom\')" onerror="this.style.display=\'none\'">';
     if (s.dokkaiTeks) h += '<div class="uj-teks uj-bacaan">' + ujianTeksFuri(ujianTandaiBlank(s, s.dokkaiTeks), false) + '</div>';
+    if (!s.dokkaiTeks && !s.dokkaiGambar && !s.dokkaiAudio && !s.teks) h += '<p class="uj-info-kosong">Teks bacaan soal ini belum terbaca dari data. Kolom yang diterima: ' + kanaEsc(Object.keys(s).join(', ')) + '</p>';
   }
   if (s.audio) h += '<audio class="uj-audio" controls preload="none" src="' + kanaEsc(s.audio) + '"></audio>';
   if (s.gambar) h += '<img class="uj-gambar" src="' + kanaEsc(s.gambar) + '" alt="" onerror="this.style.display=\'none\'">';
