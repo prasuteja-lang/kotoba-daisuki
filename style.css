@@ -2023,3 +2023,40 @@ html.dark .ev-hentikan { color: #fca5a5; border-color: #b91c1c; }
   .bn-item:hover { background: rgba(59, 130, 246, .10) !important; }
   html.dark .bn-item:hover { background: rgba(59, 130, 246, .16) !important; }
 }
+
+/* ---------- PC: perbaikan scroll bawah + kartu lebih transparan ---------- */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+
+  /* 1. Halaman bisa di-scroll sampai bawah, isi tidak tertutup menu bar */
+  body { display: block; padding: 28px 0 0; }
+  #main-menu-page.card,
+  .card:has(#main-menu-page:not(.hidden)) {
+    margin: 0 auto 140px !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* 2. Kartu utama lebih transparan (mode terang & gelap) */
+  #main-menu-page.card,
+  .card:has(#main-menu-page:not(.hidden)) {
+    background: rgba(255, 255, 255, 0.30) !important;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  html.dark #main-menu-page.card,
+  html.dark .card:has(#main-menu-page:not(.hidden)) {
+    background: rgba(15, 23, 42, 0.42) !important;
+  }
+
+  /* Tile & kartu lebar ikut sedikit transparan */
+  #tab-home .hm-tile, #tab-home .hm-wide {
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+  }
+  html.dark #tab-home .hm-tile, html.dark #tab-home .hm-wide {
+    background: color-mix(in srgb, var(--glow) 10%, rgba(15, 23, 42, 0.45));
+  }
+
+  /* Menu bar bawah lebih transparan */
+  .bn-inner { background: rgba(255, 255, 255, 0.70); }
+  html.dark .bn-inner { background: rgba(15, 23, 42, 0.65); }
+}
