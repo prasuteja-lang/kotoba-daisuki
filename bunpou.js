@@ -20,6 +20,7 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
   }
 
   function bpBack() {
+    if (bpN2PdfTutup()) return;      // tutup PDF dulu bila sedang terbuka
     if (bp.view === 'choukai') bp.view = 'pola';
     else if (bp.view === 'belajar') bp.view = 'pola';
     else if (bp.view === 'pola') bp.view = 'bab';
@@ -459,7 +460,7 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
     bpJudul('📕 Bunpou N2');
     bpBody().innerHTML = '<div style="text-align:center;color:#6b7280;padding:20px;">Memuat Bunpou N2...</div>';
     google.script.run
-      .withSuccessHandler(function (d) { bp.n2 = d || []; bp.n2Sel = 0; bp.n2Buka = {}; if (bp.view === 'n2') bpRender(); })
+      .withSuccessHandler(function (d) { bp.n2 = (d || []).map(function (r) { r.contoh = r.contoh || []; return r; }); bp.n2Sel = 0; bp.n2Buka = {}; if (bp.view === 'n2') bpRender(); })
       .withFailureHandler(function (e) { bpBody().innerHTML = '<div style="color:#dc2626;text-align:center;padding:20px;">Gagal memuat: ' + bpEsc(e.message) + '</div>'; })
       .getBunpouN2();
   }
@@ -481,6 +482,7 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
     if (bp.n2Sel >= g.length) bp.n2Sel = 0;
     var h = '<div class="rk-sticky"><div class="rk-tools n2-tools">' +
             '<input id="n2-cari" class="n2-cari" type="search" autocomplete="off" placeholder="🔍 Cari pola / kalimat / arti..." value="' + bpEsc(bp.n2Q).replace(/"/g, '&quot;') + '" oninput="bpN2Cari(this.value)">' +
+            '<div class="rk-furi n2-pdf-btn" onclick="bpN2Pdf()">📄 Buku PDF</div>' +
             '<div class="rk-furi' + (bp.furi ? ' on' : '') + '" id="n2-furi" onclick="bpN2Furi()">' + bpRkFuriLabel() + '</div></div>' +
             '<div class="rk-chips" id="n2-chips">';
     g.forEach(function (x, i) {
@@ -578,6 +580,39 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
     bpRkUpdTombol();
     bpN2Isi();
   }
+
+  /* --- Buku PDF N2 (Google Drive) --- */
+  var N2_PDF_ID = '1Xj_BTz_c1Zh9paOe9hAXGgNDprgZHmvD';
+  var N2_PDF_JUDUL = 'Nihongo no Mori - JLPT N2';
+  function bpN2Pdf() {
+    var ov = document.getElementById('n2-pdf');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'n2-pdf';
+      ov.className = 'n2-pdf';
+      ov.innerHTML =
+        '<div class="n2-pdf-bar">' +
+          '<span class="n2-pdf-judul">📄 ' + bpEsc(N2_PDF_JUDUL) + '</span>' +
+          '<a class="n2-pdf-tab" href="https://drive.google.com/file/d/' + N2_PDF_ID + '/view" target="_blank" rel="noopener">Buka di tab baru ↗</a>' +
+          '<span class="n2-pdf-x" onclick="bpN2PdfTutup()">✕</span>' +
+        '</div>' +
+        '<div class="n2-pdf-load">Memuat PDF...</div>' +
+        '<iframe class="n2-pdf-frame" allow="autoplay" src="https://drive.google.com/file/d/' + N2_PDF_ID + '/preview"' +
+        ' onload="var l=this.previousSibling;if(l)l.style.display=\'none\'"></iframe>';
+      document.body.appendChild(ov);
+    }
+    ov.classList.add('on');
+    document.body.style.overflow = 'hidden';
+    if (typeof catatAktivitas === 'function') catatAktivitas('Bunpou', 'Buka PDF N2', true);
+  }
+  function bpN2PdfTutup() {
+    var ov = document.getElementById('n2-pdf');
+    if (!ov || !ov.classList.contains('on')) return false;
+    ov.classList.remove('on');
+    document.body.style.overflow = '';
+    return true;
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bpN2PdfTutup(); });
 
   function bpMulai(i) { bp.idx = i; bp.step = 0; bp.view = 'belajar'; bpRenderBelajar(); }
 
