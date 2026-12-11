@@ -88,3 +88,16 @@
 .n2-mini { font-size:12px; opacity:.75; cursor:pointer; }
 .n2-bahas { margin:8px 0 0; padding:10px; border-radius:10px; background:rgba(245,158,11,.10); border:1px solid rgba(245,158,11,.35); font-size:13px; line-height:1.65; }
 .rk-ex .n2-k { min-width:20px; height:20px; line-height:20px; font-size:11px; margin-top:2px; }
+
+/* ==== Bunpou N2: tombol & viewer PDF ==== */
+.n2-pdf-btn { flex:none; white-space:nowrap; background:#fff1f2 !important; border-color:#fecdd3 !important; color:#be123c !important; }
+.n2-pdf-btn:active { background:#ffe4e6 !important; }
+.n2-pdf { display:none; position:fixed; inset:0; z-index:9999; flex-direction:column; background:rgba(15,23,42,.96); padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+.n2-pdf.on { display:flex; }
+.n2-pdf-bar { flex:none; display:flex; align-items:center; gap:10px; padding:10px 14px; background:#0f172a; border-bottom:1px solid #1e293b; color:#e2e8f0; }
+.n2-pdf-judul { flex:1; min-width:0; font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.n2-pdf-tab { flex:none; font-size:12px; font-weight:700; color:#6ee7b7; text-decoration:none; padding:6px 10px; border:1px solid #10b981; border-radius:999px; }
+.n2-pdf-x { flex:none; width:34px; height:34px; line-height:34px; text-align:center; border-radius:50%; background:#1e293b; color:#fff; font-size:16px; cursor:pointer; user-select:none; }
+.n2-pdf-load { position:absolute; top:50%; left:0; right:0; text-align:center; color:#94a3b8; font-size:14px; }
+.n2-pdf-frame { flex:1; width:100%; border:0; background:#fff; position:relative; }
+@media (max-width:480px) { .n2-pdf-btn { padding:5px 10px !important; } }
