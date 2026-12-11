@@ -1,4 +1,4 @@
-var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0, done: {}, q: [], qi: 0, skor: 0, choukai: null, rekap: null, rkSel: 0, rkGrup: [], rkShow: [], furi: false, kw: null, kt: null, kzState: 'idle', kc: {}, kzPend: {}, rkAuto: {}, ck: {}, ckData: {}, ckSpd: {}, ckList: [] };
+var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0, done: {}, q: [], qi: 0, skor: 0, choukai: null, rekap: null, rkSel: 0, rkGrup: [], rkShow: [], furi: false, kw: null, kt: null, kzState: 'idle', kc: {}, kzPend: {}, rkAuto: {}, ck: {}, ckData: {}, ckSpd: {}, ckList: [], n2: null, n2Sel: 0, n2Q: '', n2Buka: {} };
   var BP_PART = ['は','が','を','に','で','の','も','と','へ','か','から','まで','や','よ','ね'];
 
   function bpEsc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -25,13 +25,14 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
     else if (bp.view === 'pola') bp.view = 'bab';
     else if (bp.view === 'bab') bp.view = 'buku';
     else if (bp.view === 'rekap') bp.view = 'buku';
+    else if (bp.view === 'n2') bp.view = 'buku';
     else { document.getElementById('bunpou-page').classList.add('hidden'); document.getElementById('main-menu-page').classList.remove('hidden'); return; }
     bpRender();
   }
 
   function bpRender() {
     var h = '';
-    document.getElementById('bunpou-page').classList.toggle('rk-aktif', bp.view === 'rekap');
+    document.getElementById('bunpou-page').classList.toggle('rk-aktif', bp.view === 'rekap' || bp.view === 'n2');
     if (bp.view !== 'choukai') bpCkStop();
     if (bp.view === 'buku') {
       bpJudul('📗 Bunpou');
@@ -41,9 +42,12 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
       });
       if (!bp.data.length) h = '<div style="text-align:center;color:#6b7280;padding:20px;">Belum ada data. Isi sheet "Bunpou" di Spreadsheet.</div>';
       h += '<hr class="bp-sep">' +
-        '<div class="bp-item rekap" onclick="bpBukaRekap()"><span>📋 Rekap Bunpou Lainnya<small>Pola dikelompokkan per jenis perubahan</small></span><span>›</span></div>';
+        '<div class="bp-item rekap" onclick="bpBukaRekap()"><span>📋 Rekap Bunpou Lainnya<small>Pola dikelompokkan per jenis perubahan</small></span><span>›</span></div>' +
+        '<div class="bp-item rekap n2-menu" onclick="bpBukaN2()"><span>📕 Bunpou N2<small>' + (bp.n2 ? bp.n2.length + ' pola · ' : '') + 'Pembahasan + 5 contoh kalimat</small></span><span>›</span></div>';
     } else if (bp.view === 'rekap') {
       bpRenderRekap(); return;
+    } else if (bp.view === 'n2') {
+      bpRenderN2(); return;
     } else if (bp.view === 'bab') {
       bpJudul(bp.buku);
       var babs = [], seen = {};
@@ -230,7 +234,7 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
     var pg = document.getElementById('bunpou-page'), hd = pg && pg.querySelector('.page-header');
     if (hd) pg.style.setProperty('--bp-hh', hd.offsetHeight + 'px');
   }
-  window.addEventListener('resize', function () { if (bp.view === 'rekap') bpRkUkurHeader(); });
+  window.addEventListener('resize', function () { if (bp.view === 'rekap' || bp.view === 'n2') bpRkUkurHeader(); });
 
   function bpRkPilih(i) {
     if (i === bp.rkSel) return;
@@ -332,7 +336,7 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
     "onmessage=function(e){var m=e.data;if(m.t==='init'){S=m.src;init(0)}else if(m.t==='tok'){var o=m.items.map(function(s){try{return tk.tokenize(s).map(function(x){return [x.surface_form,x.reading]})}catch(x){return null}});postMessage({t:'res',items:m.items,out:o})}};";
 
   function bpRkUpdTombol() {
-    ['rk-furi', 'bp-furi'].forEach(function (id) {
+    ['rk-furi', 'bp-furi', 'n2-furi'].forEach(function (id) {
       var b = document.getElementById(id);
       if (b) { b.textContent = bpRkFuriLabel(); b.classList.toggle('on', bp.furi); }
     });
@@ -340,6 +344,7 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
   function bpRkRefresh() {
     bpRkUpdTombol();
     if (bp.view === 'rekap' && document.getElementById('rk-list')) bpRkIsi();
+    else if (bp.view === 'n2' && document.getElementById('n2-list')) bpN2Isi();
     else if (bp.view === 'belajar' && bp.step === 2 && document.getElementById('bp-contoh')) bpIsiContoh();
   }
   function bpRkSiap() { bp.kzState = 'ready'; bpRkMinta(); bpRkRefresh(); }
@@ -393,6 +398,10 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
     (bp.rekap || []).forEach(function (r) { tambah(r.contoh, r.furi); });
     var cur = bp.list && bp.list[bp.idx];
     if (cur && cur.contoh) cur.contoh.forEach(function (c) { tambah(c.jp); });
+    if (bp.n2) Object.keys(bp.n2Buka).forEach(function (i) {     // Bunpou N2: hanya kartu yang sedang dibuka
+      var r = bp.n2Buka[i] && bp.n2[i];
+      if (r) r.contoh.forEach(function (c) { tambah(c.jp); });
+    });
     if (!items.length) return;
     if (bp.kw) { items.forEach(function (k) { bp.kzPend[k] = 1; }); bp.kw.postMessage({ t: 'tok', items: items }); return; }
     if (bp.kt) {
@@ -439,6 +448,135 @@ var bp = { data: [], view: 'buku', buku: '', bab: '', list: [], idx: 0, step: 0,
     }
     bpRkUpdTombol();
     bpRkIsi();
+  }
+
+  /* ===== Bunpou N2 (data dari spreadsheet N2 terpisah) ===== */
+  var N2_PER = 25;      // jumlah pola per chip
+  function bpBukaN2() {
+    bp.view = 'n2';
+    if (typeof catatAktivitas === 'function') catatAktivitas('Bunpou', 'Bunpou N2', true);
+    if (bp.n2) { bpRender(); return; }
+    bpJudul('📕 Bunpou N2');
+    bpBody().innerHTML = '<div style="text-align:center;color:#6b7280;padding:20px;">Memuat Bunpou N2...</div>';
+    google.script.run
+      .withSuccessHandler(function (d) { bp.n2 = d || []; bp.n2Sel = 0; bp.n2Buka = {}; if (bp.view === 'n2') bpRender(); })
+      .withFailureHandler(function (e) { bpBody().innerHTML = '<div style="color:#dc2626;text-align:center;padding:20px;">Gagal memuat: ' + bpEsc(e.message) + '</div>'; })
+      .getBunpouN2();
+  }
+
+  function bpN2Grup() {
+    var g = [], d = bp.n2 || [];
+    for (var i = 0; i < d.length; i += N2_PER) g.push({ a: i, b: Math.min(i + N2_PER, d.length) });
+    return g;
+  }
+
+  function bpRenderN2() {
+    bpJudul('📕 Bunpou N2');
+    var d = bp.n2 || [];
+    if (!d.length) {
+      bpBody().innerHTML = '<div style="text-align:center;color:#6b7280;padding:20px;">Belum ada data di spreadsheet Bunpou N2.</div>';
+      return;
+    }
+    var g = bpN2Grup();
+    if (bp.n2Sel >= g.length) bp.n2Sel = 0;
+    var h = '<div class="rk-sticky"><div class="rk-tools n2-tools">' +
+            '<input id="n2-cari" class="n2-cari" type="search" autocomplete="off" placeholder="🔍 Cari pola / kalimat / arti..." value="' + bpEsc(bp.n2Q).replace(/"/g, '&quot;') + '" oninput="bpN2Cari(this.value)">' +
+            '<div class="rk-furi' + (bp.furi ? ' on' : '') + '" id="n2-furi" onclick="bpN2Furi()">' + bpRkFuriLabel() + '</div></div>' +
+            '<div class="rk-chips" id="n2-chips">';
+    g.forEach(function (x, i) {
+      h += '<div class="rk-chip' + (i === bp.n2Sel && !bp.n2Q ? ' on' : '') + '" id="n2-c' + i + '" onclick="bpN2Pilih(' + i + ')">' +
+           '📕 ' + bpEsc(d[x.a].no) + '–' + bpEsc(d[x.b - 1].no) + ' <small>' + (x.b - x.a) + '</small></div>';
+    });
+    h += '</div></div><div id="n2-list"></div>';
+    bpBody().innerHTML = h;
+    bpN2Isi();
+    bpRkUkurHeader();
+    window.scrollTo(0, 0);
+  }
+
+  // indeks pola yang ditampilkan: hasil pencarian (semua pola) atau isi chip terpilih
+  function bpN2Daftar() {
+    var d = bp.n2 || [], q = String(bp.n2Q || '').trim().toLowerCase(), out = [];
+    if (q) {
+      d.forEach(function (r, i) {
+        var teks = [r.no, r.bunpou, r.bahas].concat(r.contoh.map(function (c) { return c.jp + ' ' + c.id; })).join(' ').toLowerCase();
+        if (teks.indexOf(q) > -1) out.push(i);
+      });
+      return out;
+    }
+    var g = bpN2Grup()[bp.n2Sel];
+    for (var i = g.a; i < g.b; i++) out.push(i);
+    return out;
+  }
+
+  function bpN2Bahas(s) {
+    return bpEsc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  }
+
+  function bpN2Isi() {
+    var el = document.getElementById('n2-list');
+    if (!el) return;
+    var idx = bpN2Daftar(), h = '';
+    if (bp.furi && bp.kzState === 'loading') h += '<div class="rk-hint">Memuat kamus furigana di latar belakang... kalimat tetap bisa dibaca, furigana muncul begitu siap.</div>';
+    else if (bp.furi && bp.kzState === 'error') h += '<div class="rk-hint err">Furigana otomatis gagal dimuat. Pastikan internet aktif, lalu matikan dan nyalakan lagi tombol Furigana.</div>';
+    if (bp.n2Q && !idx.length) h += '<div class="rk-hint">Tidak ada pola yang cocok dengan “' + bpEsc(bp.n2Q) + '”.</div>';
+    else if (bp.n2Q) h += '<div class="rk-group">' + idx.length + ' pola ditemukan</div>';
+    idx.forEach(function (i) {
+      var r = bp.n2[i], buka = !!bp.n2Buka[i];
+      h += '<div class="rk-card"><div class="rk-top n2-head" onclick="bpN2Tog(' + i + ')">' +
+           '<span class="rk-no">' + bpEsc(r.no) + '</span><span class="rk-bp" style="flex:1">' + bpEsc(r.bunpou) + '</span>' +
+           '<span class="n2-arrow">' + (buka ? '▾' : '▸') + '</span></div>';
+      if (!buka) {
+        h += '<div class="rk-arti n2-mini" onclick="bpN2Tog(' + i + ')">Ketuk untuk pembahasan & ' + r.contoh.length + ' contoh</div>';
+      } else {
+        if (r.bahas) h += '<div class="rk-arti n2-bahas">💡 ' + bpN2Bahas(r.bahas) + '</div>';
+        r.contoh.forEach(function (c, k) {
+          var furi = bp.furi && bp.kzState === 'ready' ? bpRkAuto(c.jp) : '';
+          h += '<div class="rk-ex"><span class="rk-no n2-k">' + (k + 1) + '</span><div style="flex:1"><div class="jp' + (furi ? ' furi' : '') + '">' + (furi || bpEsc(c.jp)) + '</div>' +
+               (c.id ? '<div class="id">' + bpEsc(c.id) + '</div>' : '') + '</div></div>';
+        });
+      }
+      h += '</div>';
+    });
+    el.innerHTML = h;
+  }
+
+  function bpN2Tog(i) {
+    if (bp.n2Buka[i]) delete bp.n2Buka[i];
+    else {
+      bp.n2Buka[i] = true;
+      if (typeof catatAktivitas === 'function') catatAktivitas('Bunpou', 'N2 ' + bp.n2[i].bunpou, true);
+      if (bp.furi) bpRkMinta();
+    }
+    bpN2Isi();
+  }
+
+  function bpN2Pilih(i) {
+    var cari = document.getElementById('n2-cari');
+    if (i === bp.n2Sel && !bp.n2Q) return;
+    bp.n2Q = ''; if (cari) cari.value = '';
+    for (var k = 0; document.getElementById('n2-c' + k); k++) document.getElementById('n2-c' + k).classList.toggle('on', k === i);
+    var baru = document.getElementById('n2-c' + i);
+    if (baru && baru.scrollIntoView) baru.scrollIntoView({ block: 'nearest', inline: 'center' });
+    bp.n2Sel = i;
+    bpN2Isi();
+    window.scrollTo(0, 0);
+  }
+
+  function bpN2Cari(v) {
+    bp.n2Q = v;
+    for (var k = 0; document.getElementById('n2-c' + k); k++) document.getElementById('n2-c' + k).classList.toggle('on', !String(v).trim() && k === bp.n2Sel);
+    bpN2Isi();
+  }
+
+  function bpN2Furi() {
+    bp.furi = !bp.furi;
+    if (bp.furi) {
+      if (bp.kzState === 'error') bp.kzState = 'idle';      // coba lagi
+      bpRkSiapkan(); bpRkMinta();
+    }
+    bpRkUpdTombol();
+    bpN2Isi();
   }
 
   function bpMulai(i) { bp.idx = i; bp.step = 0; bp.view = 'belajar'; bpRenderBelajar(); }
